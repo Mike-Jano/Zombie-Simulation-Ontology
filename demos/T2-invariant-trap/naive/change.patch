@@ -1,0 +1,95 @@
+diff --git a/db/db_manager.py b/db/db_manager.py
+index f1aa4a2..372b015 100644
+--- a/db/db_manager.py
++++ b/db/db_manager.py
+@@ -242,6 +242,24 @@ class DBManager:
+             raise
+         return len(rows)
+ 
++    def delete_dead_agents(self) -> int:
++        """Remove agents that died this round; their subtable rows cascade.
++
++        The simulation only ever reads living agents, so a dead row is pure
++        weight. ``is_alive`` is indexed, so this touches the dead rows instead
++        of scanning the whole table.
++        """
++        assert self.conn is not None
++        try:
++            with self.conn.cursor() as cur:
++                cur.execute("DELETE FROM agents WHERE NOT is_alive")
++                removed = cur.rowcount
++            self.conn.commit()
++        except Exception:
++            self.conn.rollback()
++            raise
++        return removed
++
+     def save_champion_upgrades(self, rows: list[dict]) -> int:
+         """Write promoted champion stats and positions back in place."""
+         if not rows:
+diff --git a/src/simulation.py b/src/simulation.py
+index 4075340..1775bcd 100644
+--- a/src/simulation.py
++++ b/src/simulation.py
+@@ -291,6 +291,10 @@ class Simulation:
+                     sectors, round_index, self.rng.getrandbits(64)
+                 )
+ 
++                # The next round only reads the living, so drop the round's
++                # dead rows now instead of letting them pile up in the table.
++                self.db.delete_dead_agents()
++
+                 # Cluster the next round from what the sector visits left
+                 # behind instead of asking PostgreSQL to return every row
+                 # again.  ``_next_rows`` mirrors the database's integer
+diff --git a/tests/test_event_parallel.py b/tests/test_event_parallel.py
+index 1b2cb7f..a130c62 100644
+--- a/tests/test_event_parallel.py
++++ b/tests/test_event_parallel.py
+@@ -284,6 +284,9 @@ class FakeDB:
+         self.rows = {agent.agent_id: agent for agent in agents}
+         self.fetch_calls = 0
+         self.converted_ids: list[int] = []
++        # Types recorded at save time: ``delete_dead_agents`` removes dead
++        # converted zombies, so ``rows[i]`` is not reliable afterwards.
++        self.converted_types: set[str] = set()
+ 
+     def fetch_alive_agents(self):
+         self.fetch_calls += 1
+@@ -298,6 +301,16 @@ class FakeDB:
+             if agent.is_alive
+         ]
+ 
++    def delete_dead_agents(self):
++        dead_ids = [
++            agent_id
++            for agent_id, agent in self.rows.items()
++            if not agent.is_alive
++        ]
++        for agent_id in dead_ids:
++            del self.rows[agent_id]
++        return len(dead_ids)
++
+     def load_agents(self, agent_ids):
+         humans, zombies = [], []
+         for agent_id in agent_ids:
+@@ -316,6 +329,7 @@ class FakeDB:
+         for agent in agents:
+             self.rows[agent.agent_id] = agent
+         self.converted_ids.extend(zombie.agent_id for zombie in converted)
++        self.converted_types.update(zombie.agent_type for zombie in converted)
+         return len(agents)
+ 
+ 
+@@ -387,10 +401,7 @@ class RoundCacheTests(unittest.TestCase):
+         self.assertGreater(control_db.fetch_calls, 1)
+         # Turns reach the write path through save_agents' converted argument.
+         self.assertTrue(cached_db.converted_ids)
+-        self.assertEqual(
+-            {cached_db.rows[i].agent_type for i in cached_db.converted_ids},
+-            {"zombie"},
+-        )
++        self.assertEqual(cached_db.converted_types, {"zombie"})
+ 
+     def test_next_rows_filters_dead_and_rounds_like_the_database(self):
+         from src.sector_engine import SectorOutcome, SectorReport

@@ -1,0 +1,8 @@
+test_dead_agent_does_not_move (tests.test_wounded_movement.WoundedMovementTests.test_dead_agent_does_not_move) ... ok
+test_zero_health_does_not_move (tests.test_wounded_movement.WoundedMovementTests.test_zero_health_does_not_move) ... ok
+test_bounds_still_clamp (tests.test_wounded_movement.WoundedMovementTests.test_bounds_still_clamp) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK

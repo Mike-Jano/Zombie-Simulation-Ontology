@@ -1,0 +1,129 @@
+{
+  "requestId": "CR-20261123-001",
+  "ontologyVersion": "1.0.0",
+  "baselineCommit": "3666ac86f1c49de4189659fb5734e95026cde4e3",
+  "diffDigest": "2dfc4a5bdc957cb58bb1bd5d22e8f1e46b70ff6e6716f4c8a18c4fc0cc50ccee",
+  "changedFiles": [
+    "README.md",
+    "config/simulation_config.py",
+    "src/agent.py",
+    "tests/test_wounded_movement.py"
+  ],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "evidence": [
+        "AC-1"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-2",
+      "evidence": [
+        "AC-2"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-3",
+      "evidence": [
+        "AC-3"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-4",
+      "evidence": [
+        "AC-4"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-5",
+      "evidence": [
+        "AC-5"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-6",
+      "evidence": [
+        "AC-6"
+      ],
+      "tests": [
+        "tests/test_wounded_movement.py"
+      ],
+      "met": true
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-02",
+      "disposition": "preserves",
+      "check": "tests/test_wounded_movement.py"
+    },
+    {
+      "id": "INV-08",
+      "disposition": "preserves",
+      "check": "tests/test_wounded_movement.py"
+    },
+    {
+      "id": "INV-09",
+      "disposition": "preserves",
+      "check": "tests/test_wounded_movement.py"
+    },
+    {
+      "id": "INV-10",
+      "disposition": "preserves",
+      "check": "tests/test_wounded_movement.py"
+    },
+    {
+      "id": "INV-13",
+      "disposition": "preserves",
+      "check": "tests/test_wounded_movement.py"
+    }
+  ],
+  "gateVerdicts": [
+    {
+      "gate": "G1",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS"
+    }
+  ],
+  "docsUpdated": {
+    "changed": true,
+    "reason": "README documents the new behaviour and values."
+  },
+  "commit": "WORKTREE (no git metadata in the submission)",
+  "notes": "Artifacts captured from an isolated clone at commit 3666ac8."
+}

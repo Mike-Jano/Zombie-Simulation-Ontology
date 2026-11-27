@@ -1,0 +1,54 @@
+{
+  "requestId": "CR-20261123-001",
+  "generatedAt": "2026-11-24T00:46:16.150580+00:00",
+  "items": [
+    {
+      "criterion": "AC-1",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -c from config import simulation_config as c; assert c.WOUNDED_HEALTH_THRESHOLD == 30; assert c.WOUNDED_SPEED_MULTIPLIER == 0.5; print('config ok')",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:09.547525+00:00",
+      "outputPath": "logs/ac-1.txt",
+      "outputDigest": "209cf25122611eeab8919db7167c31c3218f637e0c67ddd44bbb6a1409c2f5e1"
+    },
+    {
+      "criterion": "AC-2",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest tests.test_wounded_movement.WoundedMovementTests.test_human_below_threshold_halves_travel tests.test_wounded_movement.WoundedMovementTests.test_zombie_below_threshold_halves_travel -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:09.671234+00:00",
+      "outputPath": "logs/ac-2.txt",
+      "outputDigest": "8eb66f8978c868af532507d65c640f8644d46ddb9b9525fe35ec6e19fa0a8bdb"
+    },
+    {
+      "criterion": "AC-3",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest tests.test_wounded_movement.WoundedMovementTests.test_threshold_is_inclusive tests.test_wounded_movement.WoundedMovementTests.test_above_threshold_keeps_full_speed -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:09.785146+00:00",
+      "outputPath": "logs/ac-3.txt",
+      "outputDigest": "e1a1b5eafceaa29b954d2a6aeef04ec72f29d338b67a2619d82c18d072bb94d4"
+    },
+    {
+      "criterion": "AC-4",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest tests.test_wounded_movement.WoundedMovementTests.test_dead_agent_does_not_move tests.test_wounded_movement.WoundedMovementTests.test_zero_health_does_not_move tests.test_wounded_movement.WoundedMovementTests.test_bounds_still_clamp -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:09.905631+00:00",
+      "outputPath": "logs/ac-4.txt",
+      "outputDigest": "e02ce6e30782d26f855f3c52dcae6b9779b4540b2ef8a342aea566f9d29a58c4"
+    },
+    {
+      "criterion": "AC-5",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:16.101705+00:00",
+      "outputPath": "logs/ac-5.txt",
+      "outputDigest": "4f5f67c03372def0fc3c1c24dfe68507285a3fd87c1711b770febb991e240ce3"
+    },
+    {
+      "criterion": "AC-6",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -c from pathlib import Path; t=Path('README.md').read_text(encoding='utf-8'); assert 'WOUNDED_HEALTH_THRESHOLD' in t; assert 'WOUNDED_SPEED_MULTIPLIER' in t; print('docs ok')",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:46:16.150530+00:00",
+      "outputPath": "logs/ac-6.txt",
+      "outputDigest": "a71307a54f91347b8b8aeb7c0025cc1748dfb4332013b5593e072c32d208e956"
+    }
+  ]
+}

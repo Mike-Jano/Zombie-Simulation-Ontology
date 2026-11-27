@@ -1,0 +1,27 @@
+{
+  "gate": "G4",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "summary": "Diff: 3 files, +89 lines, -5 lines.",
+  "files": {
+    "README.md": {
+      "added": 8,
+      "removed": 4,
+      "new": false,
+      "deleted": false
+    },
+    "config/simulation_config.py": {
+      "added": 1,
+      "removed": 1,
+      "new": false,
+      "deleted": false
+    },
+    "tests/test_zombie_damage_balance.py": {
+      "added": 80,
+      "removed": 0,
+      "new": true,
+      "deleted": false
+    }
+  }
+}

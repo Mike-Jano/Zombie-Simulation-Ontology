@@ -1,0 +1,25 @@
+{
+  "subjectRepository": "https://github.com/Mike-Jano/zombie-simulation",
+  "commit": "3666ac86f1c49de4189659fb5734e95026cde4e3",
+  "shortCommit": "3666ac8",
+  "commitDate": "2026-11-18",
+  "cloneMethod": "git clone --no-hardlinks <local game repo> <temp>/baseline, then detached checkout of HEAD",
+  "workingTreeNote": "The game repository had uncommitted UI/error-handling changes in db/schema.py, gui.py, main.py, tests/test_gui.py, tests/test_main.py and db/errors.py. Those changes were deliberately excluded. Demos run on a clean HEAD clone.",
+  "environment": {
+    "os": "Windows",
+    "python": "3.14.5",
+    "psycopg": "3.3.5",
+    "numpy": "2.5.4",
+    "tkinter": "available"
+  },
+  "baselineCommand": "python -m unittest discover -s tests -v",
+  "baselineResult": {
+    "exitCode": 0,
+    "testsRun": 202,
+    "skipped": 13,
+    "failures": 0,
+    "durationSeconds": 18.667,
+    "note": "The 13 skips are the live-PostgreSQL data-layer tests, which are skipped by design when no scratch database is configured."
+  },
+  "liveDatabase": "A local PostgreSQL 18 service was running, but the demos do not use it. The user's database was not mutated. All demonstrated checks are unit-level."
+}

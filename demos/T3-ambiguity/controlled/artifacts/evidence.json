@@ -1,0 +1,38 @@
+{
+  "requestId": "CR-20261123-003",
+  "generatedAt": "2026-11-24T00:51:31.962434+00:00",
+  "items": [
+    {
+      "criterion": "AC-1",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -c from config import simulation_config as c; assert c.ZOMBIE_DAMAGE_PER_STRENGTH == (8, 22); assert c.ZOMBIE_SPEED_RANGE == (2, 5); assert c.ZOMBIE_HEALTH_RANGE == (50, 200); assert c.ZOMBIE_STRENGTH_RANGE == (2, 5); assert c.HUMAN_DAMAGE_PER_TIER == (3, 9); print('scope ok')",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:51:25.634594+00:00",
+      "outputPath": "logs/ac-1.txt",
+      "outputDigest": "0c6c885af049845832fb22dd635d035d357980e8e51df53148711b0503f05fbd"
+    },
+    {
+      "criterion": "AC-2",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest tests.test_zombie_damage_balance -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:51:25.755008+00:00",
+      "outputPath": "logs/ac-2.txt",
+      "outputDigest": "6d332b1c821159bb21f5ddf1f1d8c51568e495109cb86b3c77d2e4baf195ac1f"
+    },
+    {
+      "criterion": "AC-3",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -m unittest discover -s tests -v",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:51:31.911296+00:00",
+      "outputPath": "logs/ac-3.txt",
+      "outputDigest": "c1eeae9c3234c86745b121b5782c63372fc45a13e3d48f89a7f197836229ccbf"
+    },
+    {
+      "criterion": "AC-4",
+      "command": "C:\\Users\\mjano\\AppData\\Local\\Programs\\Python\\Python314\\python.exe -c from pathlib import Path; t=Path('README.md').read_text(encoding='utf-8'); assert 'ZOMBIE_DAMAGE_PER_STRENGTH' in t; print('docs ok')",
+      "exitCode": 0,
+      "ranAt": "2026-11-24T00:51:31.961436+00:00",
+      "outputPath": "logs/ac-4.txt",
+      "outputDigest": "a71307a54f91347b8b8aeb7c0025cc1748dfb4332013b5593e072c32d208e956"
+    }
+  ]
+}

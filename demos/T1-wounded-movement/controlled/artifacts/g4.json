@@ -1,0 +1,33 @@
+{
+  "gate": "G4",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "summary": "Diff: 4 files, +111 lines, -2 lines.",
+  "files": {
+    "README.md": {
+      "added": 9,
+      "removed": 0,
+      "new": false,
+      "deleted": false
+    },
+    "config/simulation_config.py": {
+      "added": 7,
+      "removed": 0,
+      "new": false,
+      "deleted": false
+    },
+    "src/agent.py": {
+      "added": 7,
+      "removed": 2,
+      "new": false,
+      "deleted": false
+    },
+    "tests/test_wounded_movement.py": {
+      "added": 88,
+      "removed": 0,
+      "new": true,
+      "deleted": false
+    }
+  }
+}

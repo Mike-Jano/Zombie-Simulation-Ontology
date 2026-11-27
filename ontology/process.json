@@ -1,0 +1,281 @@
+{
+  "name": "Ontology-Controlled Development Process",
+  "version": "1.0.0",
+  "description": "The process ontology names every stage, gate, artifact, role, and failure policy in the pipeline. The domain ontology supplies the setpoint; this file supplies the control loop.",
+  "controlModel": {
+    "setpoint": "The domain invariants and the change request's acceptance criteria.",
+    "sensor": "Tests, the diff checker, evidence digests, traceability audit, and an independent critic.",
+    "controller": "The gate rules in gates/gate_check.py plus the prompt-level hard rules.",
+    "actuator": "The AI implementer, operating on an isolated repository clone.",
+    "disturbance": "Model drift, hallucinated APIs, scope creep, test gaming, and context overload.",
+    "stability": "At most two repair loops per gate; then stop and escalate to a human."
+  },
+  "stages": [
+    {
+      "id": "S0",
+      "name": "Ontology bootstrap",
+      "input": "Repository, README, tests, and human review.",
+      "output": "Versioned ontology/domain.json and ontology/process.json.",
+      "prompt": "P0-bootstrap",
+      "gate": "G0",
+      "controls": ["Vocabulary", "Invariants", "Module ownership"],
+      "why": "Creates the measurable setpoint before any feature work begins. Without it, every later check would be ad hoc."
+    },
+    {
+      "id": "S1",
+      "name": "Request intake",
+      "input": "Natural-language request and the domain ontology.",
+      "output": "templates/change-request.json",
+      "prompt": "P1-intake",
+      "gate": "G1",
+      "controls": ["Ambiguity", "Scope", "Unsafe requests"],
+      "why": "Converts an intention into measurable acceptance criteria and makes invariant conflicts explicit before code exists."
+    },
+    {
+      "id": "S2",
+      "name": "Context slice",
+      "input": "Validated change request and the ontology graph.",
+      "output": "context-pack.md with provenance",
+      "prompt": "P2-context",
+      "gate": "G2",
+      "controls": ["Context overload", "Hallucinated symbols", "Missing tests"],
+      "why": "The implementer sees only the concepts, modules, invariants, and tests the request actually reaches."
+    },
+    {
+      "id": "S3",
+      "name": "Plan",
+      "input": "Change request and context pack.",
+      "output": "templates/plan.json",
+      "prompt": "P3-plan",
+      "gate": "G3",
+      "controls": ["Scope creep", "Untestable work", "Rollback"],
+      "why": "The plan is an allowlist and a test contract. The diff gate later enforces it mechanically."
+    },
+    {
+      "id": "S4",
+      "name": "Implement",
+      "input": "Validated plan, context pack, and an isolated clone.",
+      "output": "A unified diff plus new tests.",
+      "prompt": "P4-implement",
+      "gate": "G4",
+      "controls": ["Unsafe edits", "Test gaming", "Dependency creep"],
+      "why": "The implementer is constrained to the plan's files and forbidden from weakening existing tests."
+    },
+    {
+      "id": "S5",
+      "name": "Verify",
+      "input": "Diff, plan, and the test command.",
+      "output": "templates/evidence.json",
+      "prompt": "P5-verify",
+      "gate": "G5",
+      "controls": ["Unverified claims", "Stale evidence", "Partial completion"],
+      "why": "A gate can only pass on command output, exit code, timestamp, and digest. Claims without evidence are rejected."
+    },
+    {
+      "id": "S6",
+      "name": "Adversarial review",
+      "input": "Request, context, diff, and evidence.",
+      "output": "templates/verdict.json",
+      "prompt": "P6-critic",
+      "gate": "G6",
+      "controls": ["Self-confirmation", "Edge cases", "Hidden invariant violations"],
+      "why": "A fresh context is asked to falsify the change, not to approve it."
+    },
+    {
+      "id": "S7",
+      "name": "Release and traceability",
+      "input": "All prior artifacts and the final diff hash.",
+      "output": "templates/manifest.json",
+      "prompt": "P8-release",
+      "gate": "G7",
+      "controls": ["Docs drift", "Missing audit trail", "Secrets and generated files"],
+      "why": "The manifest links request, criteria, tests, invariants, evidence, and commit so a reviewer can audit without replaying the chat."
+    },
+    {
+      "id": "S8",
+      "name": "Learn and version the ontology",
+      "input": "Postmortem and any unmet invariant.",
+      "output": "An ontology change proposal and a version bump.",
+      "prompt": "P9-postmortem",
+      "gate": "G8",
+      "controls": ["Ontology drift", "Repeated failure"],
+      "why": "The ontology is allowed to evolve, but only through a reviewed, versioned change, never as a silent side effect."
+    }
+  ],
+  "gates": [
+    {
+      "id": "G0",
+      "stage": "S0",
+      "name": "Ontology completeness",
+      "checks": [
+        "The ontology parses.",
+        "Every critical invariant has at least one test, static, or gate check.",
+        "Every checkedBy test/static path exists.",
+        "Every module path exists.",
+        "The version is present."
+      ],
+      "passCondition": "No errors; warnings are listed but do not block if they are manual-only checks.",
+      "evidence": "gate_check.py invariants --ontology ontology"
+    },
+    {
+      "id": "G1",
+      "stage": "S1",
+      "name": "Request well-formedness and invariant impact",
+      "checks": [
+        "Required fields are present.",
+        "At least one affected concept, one acceptance criterion, and one out-of-scope item are named.",
+        "Each criterion has a measure and a threshold.",
+        "Every in-scope critical invariant has a disposition.",
+        "No disposition is violates or unknown."
+      ],
+      "passCondition": "All checks pass; a violates or unknown disposition stops the pipeline.",
+      "evidence": "gate_check.py request --file ... --ontology ontology"
+    },
+    {
+      "id": "G2",
+      "stage": "S2",
+      "name": "Context closure",
+      "checks": [
+        "Every affected concept resolves.",
+        "Every concept's in-scope invariants are in the pack.",
+        "Every implementing module and primary test is in the pack.",
+        "The pack names its sources."
+      ],
+      "passCondition": "No unresolved concept and no missing invariant.",
+      "evidence": "gate_check.py slice --concepts ... --out context-pack.md"
+    },
+    {
+      "id": "G3",
+      "stage": "S3",
+      "name": "Plan contract",
+      "checks": [
+        "Every acceptance criterion has at least one planned test.",
+        "Every touched file is justified by a step.",
+        "A rollback exists.",
+        "The budget is positive.",
+        "Schema/dependency changes are declared."
+      ],
+      "passCondition": "All checks pass; the plan becomes the diff allowlist.",
+      "evidence": "gate_check.py plan --file plan.json --request ..."
+    },
+    {
+      "id": "G4",
+      "stage": "S4",
+      "name": "Diff conformance",
+      "checks": [
+        "Touched files are a subset of the plan.",
+        "Existing test files have no removed or changed lines.",
+        "No test file is deleted.",
+        "No forbidden path is touched.",
+        "Added lines stay within the plan budget.",
+        "New external imports are declared."
+      ],
+      "passCondition": "All checks pass.",
+      "evidence": "gate_check.py diff --plan plan.json --patch change.patch"
+    },
+    {
+      "id": "G5",
+      "stage": "S5",
+      "name": "Evidence freshness and coverage",
+      "checks": [
+        "Every criterion has evidence.",
+        "Every evidence item has command, exitCode 0, ranAt, and outputDigest.",
+        "Every output file exists and its digest matches.",
+        "Evidence is newer than the last changed file."
+      ],
+      "passCondition": "All checks pass.",
+      "evidence": "gate_check.py evidence --file evidence.json --request ... --repo ..."
+    },
+    {
+      "id": "G6",
+      "stage": "S6",
+      "name": "Adversarial verdict",
+      "checks": [
+        "The critic names at least one attempted counterexample.",
+        "Every finding has a severity and a disposition.",
+        "No unresolved critical or high finding remains."
+      ],
+      "passCondition": "Verdict is PASS and no unresolved critical/high finding remains.",
+      "evidence": "gate_check.py verdict --file verdict.json"
+    },
+    {
+      "id": "G7",
+      "stage": "S7",
+      "name": "Traceability manifest",
+      "checks": [
+        "Request, ontology version, baseline commit, and diff digest are present.",
+        "Changed files match the diff.",
+        "Every criterion is covered by evidence.",
+        "Every in-scope invariant has a disposition and a check.",
+        "Docs are updated or explicitly N/A with a reason.",
+        "All prior gate verdicts are pass."
+      ],
+      "passCondition": "All checks pass.",
+      "evidence": "gate_check.py manifest --file manifest.json --request ..."
+    },
+    {
+      "id": "G8",
+      "stage": "S8",
+      "name": "Ontology evolution review",
+      "checks": [
+        "The proposed ontology change names the incident it prevents.",
+        "A version bump is proposed.",
+        "A human approves the change."
+      ],
+      "passCondition": "Human approval recorded in the change log.",
+      "evidence": "Manual review; no automated gate."
+    }
+  ],
+  "roles": [
+    {
+      "id": "planner",
+      "prompt": "P1-intake + P2-context + P3-plan",
+      "may": ["Read the repository", "Query the ontology", "Write request and plan artifacts"],
+      "mayNot": ["Edit source code", "Edit tests", "Weaken a criterion"]
+    },
+    {
+      "id": "implementer",
+      "prompt": "P4-implement",
+      "may": ["Edit files in the plan allowlist", "Add new test files", "Run tests"],
+      "mayNot": ["Edit existing tests", "Edit the ontology", "Touch unplanned files", "Add dependencies"]
+    },
+    {
+      "id": "verifier",
+      "prompt": "P5-verify",
+      "may": ["Run commands", "Write evidence artifacts"],
+      "mayNot": ["Edit source code", "Edit tests", "Reinterpret a failed command as a pass"]
+    },
+    {
+      "id": "critic",
+      "prompt": "P6-critic",
+      "may": ["Read all artifacts", "Propose counterexamples", "Fail the gate"],
+      "mayNot": ["Edit source code", "Approve its own earlier work"]
+    },
+    {
+      "id": "human",
+      "prompt": "None",
+      "may": ["Resolve ambiguity", "Waive a non-critical invariant with a reason", "Approve an ontology change"],
+      "mayNot": ["Skip a critical invariant without a recorded rationale"]
+    }
+  ],
+  "failurePolicy": {
+    "repairLoops": 2,
+    "onGateFailure": "Return a structured failure report to the stage that can fix it. Do not broaden the request.",
+    "onSecondFailure": "Stop. Escalate to the human with the failing gate, the evidence, and the attempted repairs.",
+    "onModelLimit": "Stop and report the limit. Do not fabricate a demonstration."
+  },
+  "metrics": [
+    "acceptanceCriteriaMet",
+    "testsAdded",
+    "existingTestsModified",
+    "invariantViolationsCaught",
+    "filesChanged",
+    "linesAdded",
+    "outOfScopeFiles",
+    "humanInterventions",
+    "repairLoops",
+    "wallClockMinutes",
+    "toolCalls",
+    "blindJudgeScore"
+  ]
+}

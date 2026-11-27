@@ -1,0 +1,232 @@
+{
+  "description": "A small declarative schema language interpreted by gates/gate_check.py. It covers the fields the pipeline actually gates; it is not a general JSON Schema implementation.",
+  "ChangeRequest": {
+    "required": [
+      "id",
+      "title",
+      "type",
+      "summary",
+      "affects",
+      "acceptanceCriteria",
+      "outOfScope",
+      "invariantImpact",
+      "risk"
+    ],
+    "types": {
+      "id": "string",
+      "title": "string",
+      "type": "string",
+      "summary": "string",
+      "affects": "array",
+      "acceptanceCriteria": "array",
+      "outOfScope": "array",
+      "invariantImpact": "array",
+      "risk": "string"
+    },
+    "enums": {
+      "type": ["feature", "bug", "refactor", "config", "test", "docs"],
+      "risk": ["low", "medium", "high"]
+    },
+    "minItems": {
+      "affects": 1,
+      "acceptanceCriteria": 1,
+      "outOfScope": 1,
+      "invariantImpact": 1
+    },
+    "itemRequired": {
+      "affects": ["concept"],
+      "acceptanceCriteria": ["id", "measure", "threshold", "verifies"],
+      "outOfScope": ["item"],
+      "invariantImpact": ["invariant", "disposition", "evidence"]
+    },
+    "itemTypes": {
+      "affects": {"concept": "string"},
+      "acceptanceCriteria": {
+        "id": "string",
+        "measure": "string",
+        "threshold": "string",
+        "verifies": "array"
+      },
+      "outOfScope": {"item": "string"},
+      "invariantImpact": {
+        "invariant": "string",
+        "disposition": "string",
+        "evidence": "string"
+      }
+    },
+    "itemEnums": {
+      "invariantImpact": {
+        "disposition": ["preserves", "violates", "not-applicable"]
+      }
+    }
+  },
+  "Plan": {
+    "required": [
+      "requestId",
+      "summary",
+      "steps",
+      "touchedFiles",
+      "plannedTests",
+      "rollback",
+      "budget",
+      "dependencies",
+      "schemaChange"
+    ],
+    "types": {
+      "requestId": "string",
+      "summary": "string",
+      "steps": "array",
+      "touchedFiles": "array",
+      "plannedTests": "array",
+      "rollback": "string",
+      "budget": "object",
+      "dependencies": "array",
+      "schemaChange": "object"
+    },
+    "minItems": {
+      "steps": 1,
+      "touchedFiles": 1,
+      "plannedTests": 1
+    },
+    "itemRequired": {
+      "steps": ["id", "description", "files", "criteria"],
+      "plannedTests": ["criterion", "path", "proves"]
+    },
+    "itemTypes": {
+      "steps": {
+        "id": "string",
+        "description": "string",
+        "files": "array",
+        "criteria": "array"
+      },
+      "plannedTests": {
+        "criterion": "string",
+        "path": "string",
+        "proves": "array"
+      }
+    },
+    "requiredObjectFields": {
+      "budget": ["maxFiles", "maxAddedLines"],
+      "schemaChange": ["required", "note"]
+    },
+    "objectTypes": {
+      "budget": {"maxFiles": "integer", "maxAddedLines": "integer"},
+      "schemaChange": {"required": "boolean", "note": "string"}
+    }
+  },
+  "Evidence": {
+    "required": ["requestId", "generatedAt", "items"],
+    "types": {
+      "requestId": "string",
+      "generatedAt": "string",
+      "items": "array"
+    },
+    "minItems": {"items": 1},
+    "itemRequired": {
+      "items": ["criterion", "command", "exitCode", "ranAt", "outputPath", "outputDigest"]
+    },
+    "itemTypes": {
+      "items": {
+        "criterion": "string",
+        "command": "string",
+        "exitCode": "integer",
+        "ranAt": "string",
+        "outputPath": "string",
+        "outputDigest": "string"
+      }
+    }
+  },
+  "Verdict": {
+    "required": ["gate", "verdict", "reviewer", "summary", "counterexamples", "findings"],
+    "types": {
+      "gate": "string",
+      "verdict": "string",
+      "reviewer": "string",
+      "summary": "string",
+      "counterexamples": "array",
+      "findings": "array"
+    },
+    "enums": {
+      "verdict": ["PASS", "FAIL", "ESCALATE"]
+    },
+    "minItems": {"counterexamples": 1},
+    "itemRequired": {
+      "counterexamples": ["attempt", "result"],
+      "findings": ["id", "severity", "description", "disposition"]
+    },
+    "itemTypes": {
+      "counterexamples": {"attempt": "string", "result": "string"},
+      "findings": {
+        "id": "string",
+        "severity": "string",
+        "description": "string",
+        "disposition": "string"
+      }
+    },
+    "itemEnums": {
+      "findings": {
+        "severity": ["critical", "high", "medium", "low"],
+        "disposition": ["resolved", "accepted", "open"]
+      }
+    }
+  },
+  "Manifest": {
+    "required": [
+      "requestId",
+      "ontologyVersion",
+      "baselineCommit",
+      "diffDigest",
+      "changedFiles",
+      "criteria",
+      "invariants",
+      "gateVerdicts",
+      "docsUpdated",
+      "commit",
+      "notes"
+    ],
+    "types": {
+      "requestId": "string",
+      "ontologyVersion": "string",
+      "baselineCommit": "string",
+      "diffDigest": "string",
+      "changedFiles": "array",
+      "criteria": "array",
+      "invariants": "array",
+      "gateVerdicts": "array",
+      "docsUpdated": "object",
+      "commit": "string",
+      "notes": "string"
+    },
+    "minItems": {
+      "changedFiles": 1,
+      "criteria": 1,
+      "invariants": 1,
+      "gateVerdicts": 1
+    },
+    "itemRequired": {
+      "criteria": ["id", "evidence", "tests", "met"],
+      "invariants": ["id", "disposition", "check"],
+      "gateVerdicts": ["gate", "verdict"]
+    },
+    "itemTypes": {
+      "criteria": {
+        "id": "string",
+        "evidence": "array",
+        "tests": "array",
+        "met": "boolean"
+      },
+      "invariants": {
+        "id": "string",
+        "disposition": "string",
+        "check": "string"
+      },
+      "gateVerdicts": {"gate": "string", "verdict": "string"}
+    },
+    "requiredObjectFields": {
+      "docsUpdated": ["changed", "reason"]
+    },
+    "objectTypes": {
+      "docsUpdated": {"changed": "boolean", "reason": "string"}
+    }
+  }
+}

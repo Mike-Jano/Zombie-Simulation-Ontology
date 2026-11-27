@@ -1,0 +1,7 @@
+test_human_below_threshold_halves_travel (tests.test_wounded_movement.WoundedMovementTests.test_human_below_threshold_halves_travel) ... ok
+test_zombie_below_threshold_halves_travel (tests.test_wounded_movement.WoundedMovementTests.test_zombie_below_threshold_halves_travel) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

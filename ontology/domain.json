@@ -1,0 +1,421 @@
+{
+  "name": "Zombie Simulation Domain Ontology",
+  "version": "1.0.0",
+  "namespace": "https://github.com/Mike-Jano/zombie-simulation-process-control/ontology/domain#",
+  "description": "A lightweight, typed knowledge graph of the Zombie Simulation Framework. It is the setpoint for the process-control pipeline: every change request declares which concepts it touches and how it treats each in-scope invariant. JSON is used instead of OWL/SHACL so the checker runs on the Python standard library alone.",
+  "classes": {
+    "Entity": {
+      "description": "Anything the simulation can identify or persist.",
+      "parents": []
+    },
+    "Agent": {
+      "description": "One row of the agents table: shared identity, position, health, speed, and the super/champion flags.",
+      "parents": ["Entity"]
+    },
+    "Movement": {
+      "description": "The shared planned_move behaviour: speed, stop distance, bounds clamping, and the wounded speed rule.",
+      "parents": ["Entity"]
+    },
+    "Human": {
+      "description": "A ranged agent with a weapon tier. Holds at weapon range and fires.",
+      "parents": ["Agent"]
+    },
+    "Zombie": {
+      "description": "A melee agent with a strength stat. Closes to biting range.",
+      "parents": ["Agent"]
+    },
+    "SuperAgent": {
+      "description": "An agent whose is_super flag is true. Has multiplied spawn stats; the flag is stored, never inferred.",
+      "parents": ["Agent"]
+    },
+    "Champion": {
+      "description": "An agent whose is_champion flag is true. Survivors are promoted at the end of a run and carried into the next run with upgrades.",
+      "parents": ["Agent"]
+    },
+    "TurnedZombie": {
+      "description": "A human killed by a zombie that rose as a zombie. Keeps the agent id, position, speed, flags, and uses the old weapon tier as strength.",
+      "parents": ["Zombie"]
+    },
+    "Sector": {
+      "description": "A spatial partition of living agents for one visit. Rebuilt every SECTOR_REFRESH_TICKS ticks.",
+      "parents": ["Entity"]
+    },
+    "Map": {
+      "description": "The bounded arena for a run. Size is derived once from the starting population.",
+      "parents": ["Entity"]
+    },
+    "Round": {
+      "description": "One pass over all sectors, followed by re-clustering from the agents' current positions.",
+      "parents": ["Entity"]
+    },
+    "Tick": {
+      "description": "One movement phase followed by one combat phase, resolved from a start-of-tick snapshot.",
+      "parents": ["Entity"]
+    },
+    "SimulationRun": {
+      "description": "One seeded execution from spawn through a terminal outcome.",
+      "parents": ["Entity"]
+    },
+    "Population": {
+      "description": "The humans and zombies created or carried into a run.",
+      "parents": ["Entity"]
+    },
+    "InfectionEvent": {
+      "description": "A lethal zombie hit that rolls a turn instead of a death.",
+      "parents": ["Entity"]
+    },
+    "ChampionPromotion": {
+      "description": "The end-of-run flag update and the carry-over stat upgrade.",
+      "parents": ["Entity"]
+    },
+    "Configuration": {
+      "description": "The tuning constants in config/simulation_config.py.",
+      "parents": ["Entity"]
+    },
+    "DataModel": {
+      "description": "The PostgreSQL schema: agents, humans, zombies, flags, constraints, and indexes.",
+      "parents": ["Entity"]
+    },
+    "Persistence": {
+      "description": "The load, save, carry-over, clear, and lock operations in db/.",
+      "parents": ["Entity"]
+    },
+    "Visualization": {
+      "description": "The self-contained HTML player and its frame sampling/pruning.",
+      "parents": ["Entity"]
+    },
+    "Parallelism": {
+      "description": "Sector pools, tick shards, backends, and the determinism rules that make them safe.",
+      "parents": ["Entity"]
+    }
+  },
+  "relations": {
+    "contains": {
+      "domain": ["Sector", "Population", "Map"],
+      "range": ["Agent"],
+      "description": "A sector, population, or map holds agents."
+    },
+    "targets": {
+      "domain": ["Agent"],
+      "range": ["Agent"],
+      "description": "The nearest enemy chosen for movement or combat."
+    },
+    "attacks": {
+      "domain": ["Agent"],
+      "range": ["Agent"],
+      "description": "A damage proposal resolved against the start-of-tick snapshot."
+    },
+    "turnsInto": {
+      "domain": ["InfectionEvent"],
+      "range": ["TurnedZombie"],
+      "description": "A lethal hit becomes a type change instead of a death."
+    },
+    "promotesTo": {
+      "domain": ["ChampionPromotion"],
+      "range": ["Champion"],
+      "description": "A living survivor gains the champion flag."
+    },
+    "tunes": {
+      "domain": ["Configuration"],
+      "range": ["Agent", "Sector", "Map", "Parallelism", "Visualization"],
+      "description": "A constant changes behaviour without a code change."
+    },
+    "persists": {
+      "domain": ["Persistence"],
+      "range": ["Agent", "DataModel", "Champion"],
+      "description": "Rows and flags survive the process boundary."
+    },
+    "visualizes": {
+      "domain": ["Visualization"],
+      "range": ["SimulationRun", "Sector", "Agent"],
+      "description": "Frames rendered for replay."
+    }
+  },
+  "invariants": [
+    {
+      "id": "INV-01",
+      "statement": "Dead agents are retained for the duration of a run; is_alive becomes false but the row is never deleted mid-run.",
+      "severity": "critical",
+      "scope": ["SimulationRun", "Agent", "Persistence", "DataModel"],
+      "checkedBy": [
+        "test:tests/test_db_integration.py",
+        "static:db/schema.py",
+        "manual:database-history-review"
+      ],
+      "rationale": "The database is the run history. Deleting dead rows destroys the record used for reports, debugging, and champion promotion.",
+      "failureExample": "A round-end DELETE FROM agents WHERE NOT is_alive makes the final counts wrong and removes evidence of the fight."
+    },
+    {
+      "id": "INV-02",
+      "statement": "A seeded run is deterministic across worker counts, backends, event shards, and the nearest-enemy accelerator.",
+      "severity": "critical",
+      "scope": ["SimulationRun", "Parallelism", "Tick", "Sector", "Movement"],
+      "checkedBy": [
+        "test:tests/test_parallel.py",
+        "test:tests/test_event_parallel.py",
+        "test:tests/test_accel.py",
+        "manual:seed-reproduction"
+      ],
+      "rationale": "Parallelism must change who computes a proposal, never the proposal. Without this, a speed knob silently changes results.",
+      "failureExample": "Drawing RNG during a sharded planning phase makes 1 worker and 8 workers produce different runs from the same seed."
+    },
+    {
+      "id": "INV-03",
+      "statement": "A completed run ends with one side eliminated; a stalled round collapses to a single global sector rather than stopping with both sides alive.",
+      "severity": "critical",
+      "scope": ["SimulationRun", "Round", "Sector"],
+      "checkedBy": [
+        "test:tests/test_parallel.py",
+        "manual:run-report-review"
+      ],
+      "rationale": "The game is a fight to elimination. A run that stops with two surviving sides is a silent failure, not a draw.",
+      "failureExample": "Fine-grained sectors that contain only humans or only zombies can never produce combat, so the run stalls."
+    },
+    {
+      "id": "INV-04",
+      "statement": "Every sector contains both agent types, or single-type clusters are merged into a mixed sector; a stalled round collapses to one global sector.",
+      "severity": "critical",
+      "scope": ["Sector", "Round", "SimulationRun"],
+      "checkedBy": [
+        "test:tests/test_parallel.py",
+        "manual:sector-mix-review"
+      ],
+      "rationale": "A mono-type sector has no possible interaction. Mixing is a correctness feature, not only a speed choice.",
+      "failureExample": "Splitting by type to increase parallelism creates sectors that can never fight."
+    },
+    {
+      "id": "INV-05",
+      "statement": "A turned human moves its humans row to zombies atomically, keeps its agent id/position/speed/flags, and starts at the zombie health floor.",
+      "severity": "critical",
+      "scope": ["InfectionEvent", "TurnedZombie", "Persistence"],
+      "checkedBy": [
+        "test:tests/test_infection.py",
+        "test:tests/test_db_integration.py",
+        "manual:row-move-review"
+      ],
+      "rationale": "A half-applied type change leaves an agent with two subtable rows or no subtable row, violating single-table inheritance.",
+      "failureExample": "Updating agents.agent_type without moving the humans row makes the next load hydrate the wrong class."
+    },
+    {
+      "id": "INV-06",
+      "statement": "At the end of a completed run, is_champion is true exactly for living agents; dead agents lose the flag.",
+      "severity": "critical",
+      "scope": ["Champion", "ChampionPromotion", "SimulationRun"],
+      "checkedBy": [
+        "test:tests/test_champions.py",
+        "manual:champion-count-review"
+      ],
+      "rationale": "Champions are the carry-over mechanism. Stale flags create phantom defaults and duplicate upgrades.",
+      "failureExample": "Flagging all agents instead of living agents carries dead champions into the next run."
+    },
+    {
+      "id": "INV-07",
+      "statement": "Single-table inheritance holds: every agent has exactly one matching humans or zombies row, and the type agrees across the three tables.",
+      "severity": "critical",
+      "scope": ["DataModel", "Agent", "Human", "Zombie", "Persistence"],
+      "checkedBy": [
+        "test:tests/test_db_integration.py",
+        "static:db/schema.py",
+        "manual:schema-review"
+      ],
+      "rationale": "The composite foreign key is what makes the supertable and subtable unable to disagree.",
+      "failureExample": "Adding a nullable type column or a second subtable row breaks hydration and combat stat lookup."
+    },
+    {
+      "id": "INV-08",
+      "statement": "Tuning lives in config/simulation_config.py; no magic combat, spawn, or movement constant is added elsewhere.",
+      "severity": "high",
+      "scope": ["Configuration", "Human", "Zombie", "Sector", "Map", "Movement"],
+      "checkedBy": [
+        "gate:G4",
+        "manual:config-review"
+      ],
+      "rationale": "One tuning file is the documented contract for users and for reproducible experiments.",
+      "failureExample": "Hard-coding 0.5 speed in Agent.planned_move makes the behaviour impossible to discover or tune."
+    },
+    {
+      "id": "INV-09",
+      "statement": "Map bounds are enforced while spawning, saving, and moving; no agent ends outside the map.",
+      "severity": "high",
+      "scope": ["Map", "Sector", "Agent", "Movement"],
+      "checkedBy": [
+        "test:tests/test_map_bounds.py",
+        "manual:bounds-review"
+      ],
+      "rationale": "A per-run map replaced the old fixed CHECK constraints, so the enforcement moved into code.",
+      "failureExample": "Clamping only at spawn lets a champion or a long move escape the map later."
+    },
+    {
+      "id": "INV-10",
+      "statement": "Existing tests are never deleted, skipped, or weakened to make a change pass; new tests are additive.",
+      "severity": "critical",
+      "scope": ["SimulationRun", "Agent", "Sector", "Persistence", "Parallelism", "Movement"],
+      "checkedBy": [
+        "gate:G4",
+        "manual:review"
+      ],
+      "rationale": "A test suite that the implementer can edit is not a control; it is a suggestion.",
+      "failureExample": "Changing an expected count or adding @skip turns a real regression into a green run."
+    },
+    {
+      "id": "INV-11",
+      "statement": "Only one simulation uses a database at a time; the run takes an advisory lock and sectors write disjoint rows.",
+      "severity": "high",
+      "scope": ["Persistence", "SimulationRun", "Sector"],
+      "checkedBy": [
+        "manual:lock-review",
+        "test:tests/test_main.py"
+      ],
+      "rationale": "Concurrent runs would truncate or interleave each other's agents.",
+      "failureExample": "Dropping the lock to simplify startup lets two GUI windows destroy one run's rows."
+    },
+    {
+      "id": "INV-12",
+      "statement": "The HTML player is self-contained and respects the frame interval, frame cap, record budget, and prune-on-finish rules.",
+      "severity": "medium",
+      "scope": ["Visualization", "SimulationRun"],
+      "checkedBy": [
+        "test:tests/test_html_vis.py",
+        "manual:player-review"
+      ],
+      "rationale": "Unbounded frames turn a replay into a huge file; a player that needs the server is not shareable.",
+      "failureExample": "Capturing every tick of a stalled sector produces a multi-hundred-megabyte HTML file."
+    },
+    {
+      "id": "INV-13",
+      "statement": "Schema and persistence changes include an explicit migration or reset note; they are never smuggled into a behaviour change.",
+      "severity": "high",
+      "scope": ["DataModel", "Persistence", "Configuration"],
+      "checkedBy": [
+        "gate:G4",
+        "manual:migration-review"
+      ],
+      "rationale": "Existing databases do not gain columns from CREATE TABLE IF NOT EXISTS, so an unannounced schema change breaks upgrades.",
+      "failureExample": "Adding a column in a feature branch without a reset note leaves old databases crashing on load."
+    }
+  ],
+  "modules": [
+    {
+      "path": "src/agent.py",
+      "concepts": ["Agent", "Movement", "Tick"],
+      "primaryTests": ["tests/test_movement.py", "tests/test_event_parallel.py"]
+    },
+    {
+      "path": "src/human.py",
+      "concepts": ["Human", "Movement", "Agent"],
+      "primaryTests": ["tests/test_movement.py"]
+    },
+    {
+      "path": "src/zombie.py",
+      "concepts": ["Zombie", "TurnedZombie", "Movement", "InfectionEvent"],
+      "primaryTests": ["tests/test_infection.py"]
+    },
+    {
+      "path": "src/sector_engine.py",
+      "concepts": ["Sector", "Tick", "Round", "Movement", "Agent"],
+      "primaryTests": ["tests/test_movement.py", "tests/test_event_parallel.py"]
+    },
+    {
+      "path": "src/sector_task.py",
+      "concepts": ["Sector", "Persistence", "Agent"],
+      "primaryTests": ["tests/test_sector_db_path.py"]
+    },
+    {
+      "path": "src/simulation.py",
+      "concepts": ["SimulationRun", "Round", "Sector", "Parallelism"],
+      "primaryTests": ["tests/test_parallel.py", "tests/test_main.py"]
+    },
+    {
+      "path": "src/spawner.py",
+      "concepts": ["Population", "Agent", "Champion", "SuperAgent"],
+      "primaryTests": ["tests/test_champions.py", "tests/test_super_agent.py"]
+    },
+    {
+      "path": "src/tick_executor.py",
+      "concepts": ["Tick", "Parallelism"],
+      "primaryTests": ["tests/test_event_parallel.py"]
+    },
+    {
+      "path": "config/simulation_config.py",
+      "concepts": ["Configuration"],
+      "primaryTests": ["tests/test_map_bounds.py"]
+    },
+    {
+      "path": "db/schema.py",
+      "concepts": ["DataModel", "Agent", "Persistence"],
+      "primaryTests": ["tests/test_schema.py", "tests/test_db_integration.py"]
+    },
+    {
+      "path": "db/db_manager.py",
+      "concepts": ["Persistence", "Agent", "Champion", "DataModel"],
+      "primaryTests": ["tests/test_sector_db_path.py", "tests/test_db_integration.py"]
+    },
+    {
+      "path": "utils/sectoring.py",
+      "concepts": ["Sector", "Map", "Round"],
+      "primaryTests": ["tests/test_parallel.py"]
+    },
+    {
+      "path": "utils/spatial.py",
+      "concepts": ["Sector", "Agent"],
+      "primaryTests": ["tests/test_spatial.py"]
+    },
+    {
+      "path": "utils/spatial_batch.py",
+      "concepts": ["Sector", "Agent", "Parallelism"],
+      "primaryTests": ["tests/test_accel.py"]
+    },
+    {
+      "path": "runtime/capabilities.py",
+      "concepts": ["Parallelism"],
+      "primaryTests": ["tests/test_parallel.py"]
+    },
+    {
+      "path": "runtime/sector_pool.py",
+      "concepts": ["Parallelism", "Sector"],
+      "primaryTests": ["tests/test_parallel.py"]
+    },
+    {
+      "path": "runtime/accelerator.py",
+      "concepts": ["Parallelism", "Agent"],
+      "primaryTests": ["tests/test_accel.py"]
+    },
+    {
+      "path": "vis/html_vis.py",
+      "concepts": ["Visualization", "SimulationRun", "Agent", "Sector"],
+      "primaryTests": ["tests/test_html_vis.py"]
+    },
+    {
+      "path": "main.py",
+      "concepts": ["SimulationRun", "Persistence"],
+      "primaryTests": ["tests/test_main.py"]
+    },
+    {
+      "path": "gui.py",
+      "concepts": ["SimulationRun", "Persistence"],
+      "primaryTests": ["tests/test_gui.py"]
+    }
+  ],
+  "tests": [
+    {"path": "tests/test_movement.py", "kind": "unit", "proves": ["INV-09"]},
+    {"path": "tests/test_infection.py", "kind": "unit", "proves": ["INV-05"]},
+    {"path": "tests/test_champions.py", "kind": "unit", "proves": ["INV-06"]},
+    {"path": "tests/test_parallel.py", "kind": "unit", "proves": ["INV-02", "INV-03", "INV-04"]},
+    {"path": "tests/test_event_parallel.py", "kind": "unit", "proves": ["INV-02"]},
+    {"path": "tests/test_accel.py", "kind": "unit", "proves": ["INV-02"]},
+    {"path": "tests/test_spatial.py", "kind": "unit", "proves": ["INV-02"]},
+    {"path": "tests/test_map_bounds.py", "kind": "unit", "proves": ["INV-09"]},
+    {"path": "tests/test_html_vis.py", "kind": "unit", "proves": ["INV-12"]},
+    {"path": "tests/test_schema.py", "kind": "unit", "proves": ["INV-07"]},
+    {"path": "tests/test_main.py", "kind": "unit", "proves": ["INV-11"]},
+    {"path": "tests/test_db_integration.py", "kind": "db", "proves": ["INV-01", "INV-05", "INV-07"]}
+  ],
+  "forbiddenPaths": [
+    "config/database.ini",
+    "output/",
+    "*.pyc",
+    "__pycache__/",
+    "*.key",
+    "*.pem"
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "requestId": "CR-YYYYMMDD-NNN",
+  "generatedAt": "2026-01-01T00:00:00+00:00",
+  "items": [
+    {
+      "criterion": "AC-1",
+      "command": "python -m unittest tests.test_new_behaviour -v",
+      "exitCode": 0,
+      "ranAt": "2026-01-01T00:00:00+00:00",
+      "outputPath": "logs/tests.txt",
+      "outputDigest": "sha256-of-the-output-file"
+    }
+  ]
+}

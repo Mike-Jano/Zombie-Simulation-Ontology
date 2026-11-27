@@ -1,0 +1,32 @@
+{
+  "requestId": "CR-YYYYMMDD-NNN",
+  "ontologyVersion": "1.0.0",
+  "baselineCommit": "git-commit-sha",
+  "diffDigest": "sha256-of-the-patch",
+  "changedFiles": ["path/to/file.py", "tests/test_new_behaviour.py"],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "evidence": ["AC-1"],
+      "tests": ["tests/test_new_behaviour.py"],
+      "met": true
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-00",
+      "disposition": "preserves",
+      "check": "tests/test_new_behaviour.py"
+    }
+  ],
+  "gateVerdicts": [
+    {"gate": "G1", "verdict": "PASS"},
+    {"gate": "G3", "verdict": "PASS"},
+    {"gate": "G4", "verdict": "PASS"},
+    {"gate": "G5", "verdict": "PASS"},
+    {"gate": "G6", "verdict": "PASS"}
+  ],
+  "docsUpdated": {"changed": true, "reason": "README documents the new knob"},
+  "commit": "WORKTREE",
+  "notes": "Artifacts captured before the human push."
+}

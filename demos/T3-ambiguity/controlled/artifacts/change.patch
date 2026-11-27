@@ -1,0 +1,128 @@
+diff --git a/README.md b/README.md
+index 20ab028..3ec38b1 100644
+--- a/README.md
++++ b/README.md
+@@ -236,16 +236,20 @@ split is what makes the tick safe to shard without changing behaviour ΓÇö see
+ | | Humans | Zombies |
+ | --- | --- | --- |
+ | Range | `weapon_tier * 2.5` units (2.5ΓÇô15) | fixed 2.5 units |
+-| Damage | random, `tier*3 ΓÇª tier*9` | random, `strength*5 ΓÇª strength*15` |
++| Damage | random, `tier*3 ΓÇª tier*9` | random, `strength*8 ΓÇª strength*22` |
+ | Accuracy | roll to hit; falls off with distance, higher tier keeps accuracy further out | always hits in range |
+ 
+ A tier-5 human averages 30 damage per hit, so a zombie (50ΓÇô200 HP) takes
+-several shots. A zombie's bite averages 10 damage per strength point (30 at
+-strength 3, 50 at strength 5), so a human that lets it close usually dies in
+-about five bites. Humans still out-range zombies (tier 1 sits exactly at the
++several shots. A zombie's bite averages 15 damage per strength point (45 at
++strength 3, 75 at strength 5), so a human that lets it close usually dies in
++about three bites. Humans still out-range zombies (tier 1 sits exactly at the
+ zombie's 2.5-unit reach), so they get free shots while the horde walks in ΓÇö
+ but they can no longer mow it down before it arrives.
+ 
++`ZOMBIE_DAMAGE_PER_STRENGTH` is the only zombie tuning constant that changed in
++this revision: it went from `(5, 15)` to `(8, 22)`, a 1.5├ù increase on the mean
++roll. Speed, health, strength, and every human stat are unchanged.
++
+ A human killed by a zombie rises as a zombie with `HUMAN_TURN_CHANCE`
+ probability (10% by default) instead of dying. The turned zombie keeps the
+ human's `agent_id`, position and speed, uses the old `weapon_tier` as its
+diff --git a/config/simulation_config.py b/config/simulation_config.py
+index f610687..311029c 100644
+--- a/config/simulation_config.py
++++ b/config/simulation_config.py
+@@ -140,7 +140,7 @@ NO_COMBAT_PATIENCE = 5
+ # Zombies: fixed reach, no accuracy roll. Damage is strength-scaled.
+ ZOMBIE_ATTACK_RANGE = 2.5
+ ZOMBIE_STOP_DISTANCE = 1.0
+-ZOMBIE_DAMAGE_PER_STRENGTH = (5, 15)  # randint(strength*5, strength*15)
++ZOMBIE_DAMAGE_PER_STRENGTH = (8, 22)  # randint(strength*8, strength*22); 1.5x the old (5, 15) mean
+ 
+ # Chance a human killed by a zombie rises as one instead of dying. The turned
+ # zombie keeps the human's id, position and speed, its weapon tier becomes
+diff --git a/tests/test_zombie_damage_balance.py b/tests/test_zombie_damage_balance.py
+new file mode 100644
+index 0000000..9219a92
+--- /dev/null
++++ b/tests/test_zombie_damage_balance.py
+@@ -0,0 +1,80 @@
++"""Zombie damage balance: the 1.5x increase is measured, not asserted by prose."""
++
++from __future__ import annotations
++
++import random
++import sys
++import unittest
++from pathlib import Path
++
++ROOT = Path(__file__).resolve().parents[1]
++if str(ROOT) not in sys.path:
++    sys.path.insert(0, str(ROOT))
++
++from config import simulation_config as cfg  # noqa: E402
++from src.zombie import Zombie  # noqa: E402
++from utils import combat  # noqa: E402
++
++# The pre-change tuple, kept here so the test measures against the old rule
++# rather than against itself.
++BASELINE_RANGE = (5, 15)
++STRENGTHS = (2, 3, 4, 5)
++
++
++def make_zombie(strength: int) -> Zombie:
++    return Zombie(
++        agent_id=1,
++        agent_type="zombie",
++        is_alive=True,
++        x_pos=0.0,
++        y_pos=0.0,
++        health=100,
++        speed=3,
++        strength=strength,
++    )
++
++
++def mean_roll(strength: int, draws: int = 20000) -> float:
++    rng = random.Random(20261123)
++    return sum(combat.zombie_damage(strength, rng) for _ in range(draws)) / draws
++
++
++class ZombieDamageBalanceTests(unittest.TestCase):
++    def test_mean_roll_is_1_5x_the_baseline(self):
++        baseline_mean = sum(BASELINE_RANGE) / 2
++        new_mean = sum(cfg.ZOMBIE_DAMAGE_PER_STRENGTH) / 2
++        self.assertAlmostEqual(new_mean / baseline_mean, 1.5)
++
++    def test_sampled_mean_tracks_the_analytic_mean(self):
++        for strength in STRENGTHS:
++            with self.subTest(strength=strength):
++                expected = strength * sum(cfg.ZOMBIE_DAMAGE_PER_STRENGTH) / 2
++                self.assertAlmostEqual(mean_roll(strength) / expected, 1.0, delta=0.02)
++
++    def test_floor_rose_and_strength_still_scales(self):
++        rng = random.Random(7)
++        for strength in STRENGTHS:
++            with self.subTest(strength=strength):
++                self.assertGreaterEqual(
++                    combat.zombie_damage(strength, rng), strength * 8
++                )
++        self.assertLess(
++            min(combat.zombie_damage(2, random.Random(1)) for _ in range(500)),
++            min(combat.zombie_damage(5, random.Random(1)) for _ in range(500)),
++        )
++
++    def test_zombie_roll_damage_uses_the_constant(self):
++        zombie = make_zombie(strength=3)
++        rng = random.Random(11)
++        rolls = [zombie.roll_damage(rng) for _ in range(200)]
++        self.assertTrue(all(24 <= roll <= 66 for roll in rolls), (min(rolls), max(rolls)))
++
++    def test_other_combat_knobs_are_untouched(self):
++        self.assertEqual(cfg.ZOMBIE_SPEED_RANGE, (2, 5))
++        self.assertEqual(cfg.ZOMBIE_HEALTH_RANGE, (50, 200))
++        self.assertEqual(cfg.ZOMBIE_STRENGTH_RANGE, (2, 5))
++        self.assertEqual(cfg.HUMAN_DAMAGE_PER_TIER, (3, 9))
++
++
++if __name__ == "__main__":
++    unittest.main()

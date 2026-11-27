@@ -1,0 +1,22 @@
+diff --git a/config/simulation_config.py b/config/simulation_config.py
+index f610687..e747a7a 100644
+--- a/config/simulation_config.py
++++ b/config/simulation_config.py
+@@ -140,7 +140,7 @@ NO_COMBAT_PATIENCE = 5
+ # Zombies: fixed reach, no accuracy roll. Damage is strength-scaled.
+ ZOMBIE_ATTACK_RANGE = 2.5
+ ZOMBIE_STOP_DISTANCE = 1.0
+-ZOMBIE_DAMAGE_PER_STRENGTH = (5, 15)  # randint(strength*5, strength*15)
++ZOMBIE_DAMAGE_PER_STRENGTH = (10, 30)  # randint(strength*10, strength*30)
+ 
+ # Chance a human killed by a zombie rises as one instead of dying. The turned
+ # zombie keeps the human's id, position and speed, its weapon tier becomes
+@@ -165,7 +165,7 @@ HUMAN_SPEED_RANGE = (1, 6)
+ HUMAN_WEAPON_TIER_RANGE = (1, 6)
+ 
+ ZOMBIE_HEALTH_RANGE = (50, 200)
+-ZOMBIE_SPEED_RANGE = (2, 5)
++ZOMBIE_SPEED_RANGE = (3, 6)
+ ZOMBIE_STRENGTH_RANGE = (2, 5)
+ 
+ # Super agents: rare individuals of either side whose weapon tier / strength is

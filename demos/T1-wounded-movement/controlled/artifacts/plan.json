@@ -1,0 +1,72 @@
+{
+  "requestId": "CR-20261123-001",
+  "summary": "Add two config constants and apply them in the shared Agent.planned_move path, then cover the rule with a new test file and document the knobs.",
+  "steps": [
+    {
+      "id": "S1",
+      "description": "Add WOUNDED_HEALTH_THRESHOLD and WOUNDED_SPEED_MULTIPLIER to the single tuning file, with a comment that states the inclusive boundary.",
+      "files": ["config/simulation_config.py"],
+      "criteria": ["AC-1", "AC-6"]
+    },
+    {
+      "id": "S2",
+      "description": "Scale travel in Agent.planned_move when 0 < health <= threshold, keeping the existing bounds clamp and dead-agent early return.",
+      "files": ["src/agent.py"],
+      "criteria": ["AC-2", "AC-3", "AC-4"]
+    },
+    {
+      "id": "S3",
+      "description": "Add a new test file covering human and zombie, the inclusive boundary, above-threshold full speed, dead/zero health, and bounds clamping.",
+      "files": ["tests/test_wounded_movement.py"],
+      "criteria": ["AC-2", "AC-3", "AC-4", "AC-5"]
+    },
+    {
+      "id": "S4",
+      "description": "Document both knobs, the inclusive boundary, and the shared-path behaviour in the README.",
+      "files": ["README.md"],
+      "criteria": ["AC-6"]
+    }
+  ],
+  "touchedFiles": [
+    "config/simulation_config.py",
+    "src/agent.py",
+    "tests/test_wounded_movement.py",
+    "README.md"
+  ],
+  "plannedTests": [
+    {
+      "criterion": "AC-1",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-08"]
+    },
+    {
+      "criterion": "AC-2",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-09"]
+    },
+    {
+      "criterion": "AC-3",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-09"]
+    },
+    {
+      "criterion": "AC-4",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-09"]
+    },
+    {
+      "criterion": "AC-5",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-02", "INV-10"]
+    },
+    {
+      "criterion": "AC-6",
+      "path": "tests/test_wounded_movement.py",
+      "proves": ["INV-08"]
+    }
+  ],
+  "rollback": "Revert the four-file patch: remove the two config constants, restore the original travel assignment in Agent.planned_move, delete tests/test_wounded_movement.py, and remove the README subsection. No database or generated artifact is involved.",
+  "budget": {"maxFiles": 4, "maxAddedLines": 120},
+  "dependencies": [],
+  "schemaChange": {"required": false, "note": "None. The feature is in-memory movement; no database column or constraint changes."}
+}

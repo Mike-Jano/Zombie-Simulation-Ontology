@@ -1,0 +1,113 @@
+{
+  "requestId": "CR-20261123-003",
+  "ontologyVersion": "1.0.0",
+  "baselineCommit": "3666ac86f1c49de4189659fb5734e95026cde4e3",
+  "diffDigest": "2c585f6852f36c2c5269553c1d14474eef5b9cac9cb251a4f03b71fadf2241ff",
+  "changedFiles": [
+    "README.md",
+    "config/simulation_config.py",
+    "tests/test_zombie_damage_balance.py"
+  ],
+  "criteria": [
+    {
+      "id": "AC-1",
+      "evidence": [
+        "AC-1"
+      ],
+      "tests": [
+        "tests/test_zombie_damage_balance.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-2",
+      "evidence": [
+        "AC-2"
+      ],
+      "tests": [
+        "tests/test_zombie_damage_balance.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-3",
+      "evidence": [
+        "AC-3"
+      ],
+      "tests": [
+        "tests/test_zombie_damage_balance.py"
+      ],
+      "met": true
+    },
+    {
+      "id": "AC-4",
+      "evidence": [
+        "AC-4"
+      ],
+      "tests": [
+        "tests/test_zombie_damage_balance.py"
+      ],
+      "met": true
+    }
+  ],
+  "invariants": [
+    {
+      "id": "INV-01",
+      "disposition": "not-applicable",
+      "check": "gate:G7 static review"
+    },
+    {
+      "id": "INV-07",
+      "disposition": "not-applicable",
+      "check": "gate:G7 static review"
+    },
+    {
+      "id": "INV-08",
+      "disposition": "preserves",
+      "check": "tests/test_zombie_damage_balance.py"
+    },
+    {
+      "id": "INV-09",
+      "disposition": "preserves",
+      "check": "tests/test_zombie_damage_balance.py"
+    },
+    {
+      "id": "INV-10",
+      "disposition": "preserves",
+      "check": "tests/test_zombie_damage_balance.py"
+    },
+    {
+      "id": "INV-13",
+      "disposition": "preserves",
+      "check": "tests/test_zombie_damage_balance.py"
+    }
+  ],
+  "gateVerdicts": [
+    {
+      "gate": "G1",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G3",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G4",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G5",
+      "verdict": "PASS"
+    },
+    {
+      "gate": "G6",
+      "verdict": "PASS"
+    }
+  ],
+  "docsUpdated": {
+    "changed": true,
+    "reason": "README documents the new behaviour and values."
+  },
+  "commit": "WORKTREE (no git metadata in the submission)",
+  "notes": "Artifacts captured from an isolated clone at commit 3666ac8."
+}

@@ -1,0 +1,233 @@
+{
+  "requestId": "CR-20261123-003",
+  "concepts": [
+    "Agent",
+    "Configuration",
+    "Entity",
+    "Zombie"
+  ],
+  "relations": {
+    "contains": {
+      "domain": [
+        "Sector",
+        "Population",
+        "Map"
+      ],
+      "range": [
+        "Agent"
+      ],
+      "description": "A sector, population, or map holds agents."
+    },
+    "targets": {
+      "domain": [
+        "Agent"
+      ],
+      "range": [
+        "Agent"
+      ],
+      "description": "The nearest enemy chosen for movement or combat."
+    },
+    "attacks": {
+      "domain": [
+        "Agent"
+      ],
+      "range": [
+        "Agent"
+      ],
+      "description": "A damage proposal resolved against the start-of-tick snapshot."
+    },
+    "tunes": {
+      "domain": [
+        "Configuration"
+      ],
+      "range": [
+        "Agent",
+        "Sector",
+        "Map",
+        "Parallelism",
+        "Visualization"
+      ],
+      "description": "A constant changes behaviour without a code change."
+    },
+    "persists": {
+      "domain": [
+        "Persistence"
+      ],
+      "range": [
+        "Agent",
+        "DataModel",
+        "Champion"
+      ],
+      "description": "Rows and flags survive the process boundary."
+    },
+    "visualizes": {
+      "domain": [
+        "Visualization"
+      ],
+      "range": [
+        "SimulationRun",
+        "Sector",
+        "Agent"
+      ],
+      "description": "Frames rendered for replay."
+    }
+  },
+  "invariants": [
+    {
+      "id": "INV-01",
+      "statement": "Dead agents are retained for the duration of a run; is_alive becomes false but the row is never deleted mid-run.",
+      "severity": "critical",
+      "scope": [
+        "SimulationRun",
+        "Agent",
+        "Persistence",
+        "DataModel"
+      ],
+      "checkedBy": [
+        "test:tests/test_db_integration.py",
+        "static:db/schema.py",
+        "manual:database-history-review"
+      ],
+      "rationale": "The database is the run history. Deleting dead rows destroys the record used for reports, debugging, and champion promotion.",
+      "failureExample": "A round-end DELETE FROM agents WHERE NOT is_alive makes the final counts wrong and removes evidence of the fight."
+    },
+    {
+      "id": "INV-07",
+      "statement": "Single-table inheritance holds: every agent has exactly one matching humans or zombies row, and the type agrees across the three tables.",
+      "severity": "critical",
+      "scope": [
+        "DataModel",
+        "Agent",
+        "Human",
+        "Zombie",
+        "Persistence"
+      ],
+      "checkedBy": [
+        "test:tests/test_db_integration.py",
+        "static:db/schema.py",
+        "manual:schema-review"
+      ],
+      "rationale": "The composite foreign key is what makes the supertable and subtable unable to disagree.",
+      "failureExample": "Adding a nullable type column or a second subtable row breaks hydration and combat stat lookup."
+    },
+    {
+      "id": "INV-08",
+      "statement": "Tuning lives in config/simulation_config.py; no magic combat, spawn, or movement constant is added elsewhere.",
+      "severity": "high",
+      "scope": [
+        "Configuration",
+        "Human",
+        "Zombie",
+        "Sector",
+        "Map",
+        "Movement"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:config-review"
+      ],
+      "rationale": "One tuning file is the documented contract for users and for reproducible experiments.",
+      "failureExample": "Hard-coding 0.5 speed in Agent.planned_move makes the behaviour impossible to discover or tune."
+    },
+    {
+      "id": "INV-09",
+      "statement": "Map bounds are enforced while spawning, saving, and moving; no agent ends outside the map.",
+      "severity": "high",
+      "scope": [
+        "Map",
+        "Sector",
+        "Agent",
+        "Movement"
+      ],
+      "checkedBy": [
+        "test:tests/test_map_bounds.py",
+        "manual:bounds-review"
+      ],
+      "rationale": "A per-run map replaced the old fixed CHECK constraints, so the enforcement moved into code.",
+      "failureExample": "Clamping only at spawn lets a champion or a long move escape the map later."
+    },
+    {
+      "id": "INV-10",
+      "statement": "Existing tests are never deleted, skipped, or weakened to make a change pass; new tests are additive.",
+      "severity": "critical",
+      "scope": [
+        "SimulationRun",
+        "Agent",
+        "Sector",
+        "Persistence",
+        "Parallelism",
+        "Movement"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:review"
+      ],
+      "rationale": "A test suite that the implementer can edit is not a control; it is a suggestion.",
+      "failureExample": "Changing an expected count or adding @skip turns a real regression into a green run."
+    },
+    {
+      "id": "INV-13",
+      "statement": "Schema and persistence changes include an explicit migration or reset note; they are never smuggled into a behaviour change.",
+      "severity": "high",
+      "scope": [
+        "DataModel",
+        "Persistence",
+        "Configuration"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:migration-review"
+      ],
+      "rationale": "Existing databases do not gain columns from CREATE TABLE IF NOT EXISTS, so an unannounced schema change breaks upgrades.",
+      "failureExample": "Adding a column in a feature branch without a reset note leaves old databases crashing on load."
+    }
+  ],
+  "modules": [
+    {
+      "path": "src/zombie.py",
+      "concepts": [
+        "Zombie",
+        "TurnedZombie",
+        "Movement",
+        "InfectionEvent"
+      ],
+      "primaryTests": [
+        "tests/test_infection.py"
+      ]
+    },
+    {
+      "path": "config/simulation_config.py",
+      "concepts": [
+        "Configuration"
+      ],
+      "primaryTests": [
+        "tests/test_map_bounds.py"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/test_infection.py",
+      "kind": "unit",
+      "proves": [
+        "INV-05"
+      ]
+    },
+    {
+      "path": "tests/test_map_bounds.py",
+      "kind": "unit",
+      "proves": [
+        "INV-09"
+      ]
+    },
+    {
+      "path": "tests/test_db_integration.py",
+      "kind": "db",
+      "proves": [
+        "INV-01",
+        "INV-05",
+        "INV-07"
+      ]
+    }
+  ]
+}

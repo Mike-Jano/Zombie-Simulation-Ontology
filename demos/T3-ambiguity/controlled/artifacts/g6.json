@@ -1,0 +1,7 @@
+{
+  "gate": "G6",
+  "ok": true,
+  "errors": [],
+  "warnings": [],
+  "summary": "Critic verdict PASS: 6 counterexamples, 1 findings."
+}

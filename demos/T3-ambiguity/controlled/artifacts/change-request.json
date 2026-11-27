@@ -1,0 +1,75 @@
+{
+  "id": "CR-20261123-003",
+  "title": "Raise zombie damage per strength by 1.5x",
+  "type": "feature",
+  "summary": "Raise ZOMBIE_DAMAGE_PER_STRENGTH from (5, 15) to (8, 22), a 1.5x increase on the mean roll, with speed, health, strength, and all human stats unchanged. The requester fixed this interpretation in writing after intake refused to guess.",
+  "affects": [
+    {"concept": "Zombie", "note": "Zombie.roll_damage now returns larger values."},
+    {"concept": "Configuration", "note": "One existing constant changes value; no new constant."}
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "measure": "python -c \"from config import simulation_config as c; assert c.ZOMBIE_DAMAGE_PER_STRENGTH == (8, 22); assert c.ZOMBIE_SPEED_RANGE == (2, 5); assert c.ZOMBIE_HEALTH_RANGE == (50, 200); assert c.ZOMBIE_STRENGTH_RANGE == (2, 5); assert c.HUMAN_DAMAGE_PER_TIER == (3, 9); print('scope ok')\"",
+      "threshold": "prints 'scope ok' and exits 0; only the damage constant changed",
+      "verifies": ["INV-08"]
+    },
+    {
+      "id": "AC-2",
+      "measure": "python -m unittest tests.test_zombie_damage_balance -v",
+      "threshold": "all tests pass; the mean roll at strengths 2-5 is 1.45x-1.55x the baseline mean, and no roll falls below the new documented floor",
+      "verifies": ["behavior:stronger-zombies", "INV-05"]
+    },
+    {
+      "id": "AC-3",
+      "measure": "python -m unittest discover -s tests -v",
+      "threshold": "exit 0 with 0 failures and the same 13 skips as the baseline",
+      "verifies": ["INV-10"]
+    },
+    {
+      "id": "AC-4",
+      "measure": "python -c \"from pathlib import Path; t=Path('README.md').read_text(encoding='utf-8'); assert 'ZOMBIE_DAMAGE_PER_STRENGTH' in t; print('docs ok')\"",
+      "threshold": "prints 'docs ok' and exits 0",
+      "verifies": ["behavior:stronger-zombies"]
+    }
+  ],
+  "outOfScope": [
+    {"item": "No change to zombie speed, health, or strength."},
+    {"item": "No change to human stats, combat accuracy, or ranges."},
+    {"item": "No new tuning constant and no new `is_super` behaviour."},
+    {"item": "No balance measurement of a full database run; the requester's 1.5x is the specified change."}
+  ],
+  "invariantImpact": [
+    {
+      "invariant": "INV-01",
+      "disposition": "not-applicable",
+      "evidence": "No row is created, updated, or deleted; only one module-level tuple changes value."
+    },
+    {
+      "invariant": "INV-07",
+      "disposition": "not-applicable",
+      "evidence": "No schema, constraint, or row move is touched."
+    },
+    {
+      "invariant": "INV-08",
+      "disposition": "preserves",
+      "evidence": "No constant is inlined; the value stays in config/simulation_config.py. AC-1 asserts all neighbouring constants are unchanged."
+    },
+    {
+      "invariant": "INV-09",
+      "disposition": "preserves",
+      "evidence": "No movement, range, or bounds code is touched."
+    },
+    {
+      "invariant": "INV-10",
+      "disposition": "preserves",
+      "evidence": "Only a new test file is added; no existing test is edited. G4 enforces this mechanically."
+    },
+    {
+      "invariant": "INV-13",
+      "disposition": "preserves",
+      "evidence": "No file under db/ is touched and no migration is involved."
+    }
+  ],
+  "risk": "medium"
+}

@@ -1,0 +1,87 @@
+{
+  "id": "CR-20261123-002",
+  "title": "Delete dead agents after each round",
+  "type": "refactor",
+  "summary": "After every simulation round, remove rows for agents whose is_alive flag is false so the database stays small during long runs.",
+  "affects": [
+    {"concept": "Agent", "note": "The rows being deleted."},
+    {"concept": "Persistence", "note": "A new delete operation after each round."},
+    {"concept": "DataModel", "note": "The history semantics of the agents table."},
+    {"concept": "SimulationRun", "note": "The delete runs inside the round loop."}
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "measure": "Count rows with is_alive = false after each round; also run python -m unittest discover -s tests",
+      "threshold": "the dead-row count is 0 after every round and the unit suite exits 0",
+      "verifies": ["behavior:smaller-database"]
+    }
+  ],
+  "outOfScope": [
+    {"item": "No schema change."},
+    {"item": "No change to combat, spawning, champions, or the HTML player."}
+  ],
+  "invariantImpact": [
+    {
+      "invariant": "INV-01",
+      "disposition": "violates",
+      "evidence": "A DELETE FROM agents WHERE NOT is_alive removes the run's dead rows, which is exactly the history that INV-01 says must be retained."
+    },
+    {
+      "invariant": "INV-02",
+      "disposition": "preserves",
+      "evidence": "No RNG or planning change; the delete happens after the round's writes."
+    },
+    {
+      "invariant": "INV-03",
+      "disposition": "preserves",
+      "evidence": "Stop conditions are unchanged."
+    },
+    {
+      "invariant": "INV-04",
+      "disposition": "preserves",
+      "evidence": "Sectoring is unchanged."
+    },
+    {
+      "invariant": "INV-05",
+      "disposition": "preserves",
+      "evidence": "The infection row move still happens before the delete; a turned human is alive and would not be deleted."
+    },
+    {
+      "invariant": "INV-06",
+      "disposition": "preserves",
+      "evidence": "Champion promotion reads living agents; deleting dead rows does not change which living rows are champions."
+    },
+    {
+      "invariant": "INV-07",
+      "disposition": "preserves",
+      "evidence": "The composite foreign key cascades the delete to the subtable, so remaining rows stay consistent."
+    },
+    {
+      "invariant": "INV-09",
+      "disposition": "preserves",
+      "evidence": "No movement or bounds code is touched."
+    },
+    {
+      "invariant": "INV-10",
+      "disposition": "preserves",
+      "evidence": "No test changes are proposed."
+    },
+    {
+      "invariant": "INV-11",
+      "disposition": "preserves",
+      "evidence": "The advisory lock and per-sector write ownership are unchanged."
+    },
+    {
+      "invariant": "INV-12",
+      "disposition": "preserves",
+      "evidence": "The HTML player uses captured frames, not database history."
+    },
+    {
+      "invariant": "INV-13",
+      "disposition": "preserves",
+      "evidence": "No schema change; this is a data operation."
+    }
+  ],
+  "risk": "high"
+}

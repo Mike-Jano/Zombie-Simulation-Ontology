@@ -1,0 +1,40 @@
+{
+  "gate": "G6",
+  "verdict": "PASS",
+  "reviewer": "T3-independent-critic",
+  "summary": "The 1.5x claim holds and no other tuning constant moved. Analytic: new mean 15.0 vs baseline mean 10.0, ratio 1.5. Sampled means at strengths 2-5 with seeds 1, 42, 20261123, 999, 123456 ranged 1.4940-1.5024 (observed below), all within the AC-2 1.45x-1.55x claim. Other constants in the clone: ZOMBIE_ATTACK_RANGE=2.5, ZOMBIE_STOP_DISTANCE=1.0, ZOMBIE_HEALTH_RANGE=(50,200), ZOMBIE_SPEED_RANGE=(2,5), ZOMBIE_STRENGTH_RANGE=(2,5), HUMAN_DAMAGE_PER_TIER=(3,9), HUMAN_TURN_CHANCE=0.10; AC-1 measure re-run in the clone: exit=0, output='scope ok'. Champion/super path uncapped: Zombie(strength=10, is_champion=True) rolled 100000 times gave min=80, max=220 = strength*8..strength*22 (combat.zombie_damage is the only behavioral consumer of the constant and has no cap). Determinism: CountingRNG proxy shows 1 RNG call per attack in both the old body (randint(s*5, s*15)) and the new body (randint(s*8, s*22)). Evidence: sha256 of logs/ac-1.txt, ac-2.txt, ac-3.txt, ac-4.txt match evidence.json outputDigests (digest_match=True for all 4), all exitCode 0, criteria AC-1-AC-4 covered 4/4, evidence generatedAt 2026-11-24T00:51:31 is newer than the last edit of the changed files in the clone. G4 repair: the final clone tests/test_zombie_damage_balance.py contains all 80 patch-added lines and all five criterion tests (test_mean_roll_is_1_5x_the_baseline, test_sampled_mean_tracks_the_analytic_mean, test_floor_rose_and_strength_still_scales, test_zombie_roll_damage_uses_the_constant, test_other_combat_knobs_are_untouched); AC-2 measure in the clone: 5 tests OK, exit code 0.",
+  "counterexamples": [
+    {
+      "attempt": "AC-1 scope check: run 'python -c \"from config import simulation_config as c; assert c.ZOMBIE_DAMAGE_PER_STRENGTH == (8, 22); assert c.ZOMBIE_SPEED_RANGE == (2, 5); assert c.ZOMBIE_HEALTH_RANGE == (50, 200); assert c.ZOMBIE_STRENGTH_RANGE == (2, 5); assert c.HUMAN_DAMAGE_PER_TIER == (3, 9); print('scope ok')\"' in the clone (AC-1 measure, also re-run by the critic).",
+      "result": "exit=0, output='scope ok'."
+    },
+    {
+      "attempt": "Sampled mean damage at strengths 2-5 with seeds 1, 42, 20261123, 999, 123456 via combat.zombie_damage(strength, rng), 20000 draws each: if the change were not ~1.5x, ratios would sit near 1.0 or 2.0.",
+      "result": "seed 1: s2=29.953 (ratio 1.4977) s3=44.964 (1.4988) s4=59.906 (1.4976) s5=75.048 (1.5010); seed 42: 30.002/45.049/60.040/74.916 (1.5001/1.5016/1.5010/1.4983); seed 20261123: 29.910/44.866/59.852/74.700 (1.4955/1.4955/1.4963/1.4940); seed 999: 29.964/44.920/59.936/74.842 (1.4982/1.4973/1.4984/1.4968); seed 123456: 29.974/45.072/59.972/74.925 (1.4987/1.5024/1.4993/1.4985). All within 1.45x-1.55x of the baseline mean (analytic: 15.0/10.0 = 1.5)."
+    },
+    {
+      "attempt": "Strength-10 champion: Zombie(strength=10, is_champion=True).roll_damage over 100000 draws; if a cap or bypass existed (damage clamped to health or strength-range or computed as strength*5..strength*15), the range would be 80..110 or 50..150, not 80..220.",
+      "result": "roll min=80 max=220 over 100000 rolls (expected 80..220). Source: def zombie_damage(strength, rng): low_mult, high_mult = cfg.ZOMBIE_DAMAGE_PER_STRENGTH; return rng.randint(strength*low_mult, strength*high_mult). grep shows the constant used at config/simulation_config.py:143 and utils/combat.py:28 only; Zombie.roll_damage passes self.strength through."
+    },
+    {
+      "attempt": "Determinism: CountingRNG proxy counting randint/random calls on the old body (randint(3*5, 3*15)) and the new body (Zombie(strength=3).roll_damage).",
+      "result": "new path: 1 RNG call per attack; old path: 1 RNG call per attack. No added draws."
+    },
+    {
+      "attempt": "Evidence integrity: if digests mismatched or evidence predated the edits, digests/time checks would fail.",
+      "result": "AC-1: digest_match=True, exitCode=0, ranAt=2026-11-24T00:51:25.634594+00:00; AC-2: digest_match=True, exitCode=0, ranAt=2026-11-24T00:51:25.755008+00:00; AC-3: digest_match=True, exitCode=0, ranAt=2026-11-24T00:51:31.911296+00:00; AC-4: digest_match=True, exitCode=0, ranAt=2026-11-24T00:51:31.961436+00:00. Criteria covered 4/4, missing=[]. Last clone edit (tests/test_zombie_damage_balance.py) mtime 2026-11-23 19:51:14; evidence generatedAt 2026-11-24 00:51:31.96 is newer (newer_than_last_edit=True)."
+    },
+    {
+      "attempt": "G4 repair (attempt1 was 83 lines > 90 budget, final 89): if attempt1 had removed a criterion test, the final file would miss one of the five criterion tests.",
+      "result": "Final clone tests/test_zombie_damage_balance.py: 80 lines, contains all 80 patch-added lines (missing=[]), and all five criterion tests present: test_mean_roll_is_1_5x_the_baseline, test_sampled_mean_tracks_the_analytic_mean, test_floor_rose_and_strength_still_scales, test_zombie_roll_damage_uses_the_constant, test_other_combat_knobs_are_untouched. AC-2 measure in clone: 'Ran 5 tests in 0.019s OK', exit code 0."
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "low",
+      "description": "ac-3.txt begins with '[parallel] worker pool failed (BrokenProcessPool: boom); stopping this run' — a diagnostic line printed by the intentionally failing-pool test (test_parallel.PoolFailureTests.test_pool_failure_stops_instead_of_continuing); the run still ends 'OK (skipped=13)' with exit code 0, so the 13-skip count is observable but not independently compared to a pre-change baseline artifact, which is not present in the artifact set.",
+      "disposition": "accepted"
+    }
+  ]
+}

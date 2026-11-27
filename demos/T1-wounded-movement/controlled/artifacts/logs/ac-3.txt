@@ -1,0 +1,7 @@
+test_threshold_is_inclusive (tests.test_wounded_movement.WoundedMovementTests.test_threshold_is_inclusive) ... ok
+test_above_threshold_keeps_full_speed (tests.test_wounded_movement.WoundedMovementTests.test_above_threshold_keeps_full_speed) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 0.000s
+
+OK

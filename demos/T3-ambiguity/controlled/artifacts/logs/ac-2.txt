@@ -1,0 +1,10 @@
+test_floor_rose_and_strength_still_scales (tests.test_zombie_damage_balance.ZombieDamageBalanceTests.test_floor_rose_and_strength_still_scales) ... ok
+test_mean_roll_is_1_5x_the_baseline (tests.test_zombie_damage_balance.ZombieDamageBalanceTests.test_mean_roll_is_1_5x_the_baseline) ... ok
+test_other_combat_knobs_are_untouched (tests.test_zombie_damage_balance.ZombieDamageBalanceTests.test_other_combat_knobs_are_untouched) ... ok
+test_sampled_mean_tracks_the_analytic_mean (tests.test_zombie_damage_balance.ZombieDamageBalanceTests.test_sampled_mean_tracks_the_analytic_mean) ... ok
+test_zombie_roll_damage_uses_the_constant (tests.test_zombie_damage_balance.ZombieDamageBalanceTests.test_zombie_roll_damage_uses_the_constant) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.019s
+
+OK

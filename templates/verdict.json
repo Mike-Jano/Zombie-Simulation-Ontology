@@ -1,0 +1,20 @@
+{
+  "gate": "G6",
+  "verdict": "PASS",
+  "reviewer": "critic",
+  "summary": "One paragraph stating what was attempted to break the change.",
+  "counterexamples": [
+    {
+      "attempt": "A concrete edge case that could falsify the change",
+      "result": "What happened, with a command or citation"
+    }
+  ],
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "low",
+      "description": "A residual risk or a non-blocking observation",
+      "disposition": "accepted"
+    }
+  ]
+}

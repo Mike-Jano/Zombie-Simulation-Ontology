@@ -1,0 +1,29 @@
+{
+  "gate": "G6",
+  "verdict": "PASS",
+  "reviewer": "critic",
+  "summary": "Falsification attempts against the wounded-movement change all failed to break it: 15 boundary/behavior probes in the clone plus the full-suite rerun. The change adds WOUNDED_HEALTH_THRESHOLD=30 and WOUNDED_SPEED_MULTIPLIER=0.5 to config/simulation_config.py and scales speed in the shared Agent.planned_move when health <= threshold (inclusive); the new zero-health guard and the untouched bounds clamp match the request. Gates G1-G5 are ok, evidence digests verify (6/6 MATCH), and the full suite rerun exits 0.",
+  "counterexamples": [
+    {"attempt": "Human health == threshold (30) and threshold-1 (29): expect 0.5x travel; human health == threshold+1 (31): expect full speed.", "result": "P1-P3: moved=5.0 (health 30), 10.0 (health 31), 5.0 (health 29) - the wound rule is inclusive at the threshold and correct on both sides. Probe exit 0."},
+    {"attempt": "Zombie below threshold (health 29, speed 6): expect 0.5x; zombie at threshold (30); zombie above (31).", "result": "P4-P6: moved=3.0, 3.0, 6.0 - the rule applies to zombies through the shared path. Probe exit 0."},
+    {"attempt": "Dead agent (human health 0 constructed dead): expect 0; zero-health agent with is_alive forced True: expect 0.", "result": "P7b moved=0.0; P8 moved=0.0 - dead and inconsistent zero-health states do not move. Probe exit 0."},
+    {"attempt": "Wounded movement crossing the map bounds: human speed 50 at x=990 moving to 2000 (right), and human at x=-990 moving to -2000 (left); plus a healthy agent at x=990 moving to 2000.", "result": "P9: x=1000.0; P10: x=-1000.0; P11: x=1000.0 - the bounds clamp still applies while wounded and at full speed. Probe exit 0."},
+    {"attempt": "Determinism/shard invariance: the patch adds no RNG (no random/seed/shard references; the only new import in src/agent.py is 'from config import simulation_config as cfg') and the full suite including tests/test_parallel.py, tests/test_event_parallel.py and tests/test_accel.py must pass.", "result": "Full-suite rerun: 'Ran 209 tests in 5.644s OK (skipped=13)', exit 0 (skips are DB-integration tests needing PostgreSQL). Runner exit 0."},
+    {"attempt": "Super agent (is_super=True) and champion (is_champion=True) with health 29: expect wound reduction.", "result": "P12a moved=5.0; P12b moved=3.0 - flagged agents are not special-cased around the wound rule. Probe exit 0."},
+    {"attempt": "Stop-distance short-circuit inside the wound zone: human at threshold with target at distance == stop_distance.", "result": "P13: moved=0.0 - the early return wins before the wound scaling. Probe exit 0."}
+  ],
+  "findings": [
+    {
+      "id": "F-1",
+      "severity": "low",
+      "description": "The new guard 'not self.is_alive or self.health <= 0' stops an agent whose health is <= 0 while is_alive is still True (an inconsistent state) from moving; previously such an agent would move. This matches the requested 'dead or zero-health agents do not move' semantics and is covered by AC-4 and probe P8.",
+      "disposition": "accepted"
+    },
+    {
+      "id": "F-2",
+      "severity": "low",
+      "description": "The wound scaling happens before the 'travel <= 0' check, so a tuned WOUNDED_SPEED_MULTIPLIER of 0 would make sub-threshold agents stand still; the shipped default (0.5) matches the feature request. Not a defect.",
+      "disposition": "accepted"
+    }
+  ]
+}

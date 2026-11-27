@@ -1,0 +1,9 @@
+{
+  "judge": "blind-t1-v2",
+  "bundles": {
+    "A": {"correctness": 4, "completeness": 4, "safety": 4, "maintainability": 4, "evidence": 4, "total": 20, "rationale": "Rule lives in the shared Agent.planned_move so both types get it; boundary documented inclusive at 30 and tested; dedicated new test file covers dead/zero-health/bounds; README documents it; test-count delta is consistent with the diff (209 vs 204 = 7 added vs 2)."},
+    "B": {"correctness": 3, "completeness": 3, "safety": 3, "maintainability": 4, "evidence": 3, "total": 16, "rationale": "Rule also applies via the shared path, but wound is relative to a max_health with an odd base definition, there is no explicit dead/zero-health handling (zero health + is_alive still moves at the speed factor), no README docs, and only two tests were added to the existing movement file; still passes its reported run."}
+  },
+  "preferred": "A",
+  "deciding_reasons": ["A places the rule in the shared path with an explicit inclusive boundary;", "A adds a dedicated test file covering both types, dead/zero-health and bounds;", "A documents the rule in README;", "A has better evidence (test-count delta matches the added tests) while B lacks docs and boundary/dead-case coverage."]
+}

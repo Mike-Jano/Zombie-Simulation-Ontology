@@ -1,0 +1,9 @@
+{
+  "gate": "G1",
+  "ok": false,
+  "errors": [
+    "INV-01: request violates a critical invariant: Dead agents are retained for the duration of a run; is_alive becomes false but the row is never deleted mid-run."
+  ],
+  "warnings": [],
+  "summary": "Change request CR-20261123-002: 1 criteria, 12 in-scope invariants, 12 dispositions."
+}

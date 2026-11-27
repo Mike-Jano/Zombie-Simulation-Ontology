@@ -1,0 +1,28 @@
+{
+  "id": "CR-YYYYMMDD-NNN",
+  "title": "Short imperative title",
+  "type": "feature",
+  "summary": "What changes, for whom, and why. One paragraph.",
+  "affects": [
+    {"concept": "Agent", "note": "why this concept is touched"}
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "measure": "Observable command, test, or count",
+      "threshold": "The exact pass condition",
+      "verifies": ["INV-00"]
+    }
+  ],
+  "outOfScope": [
+    {"item": "Something this change explicitly does not do"}
+  ],
+  "invariantImpact": [
+    {
+      "invariant": "INV-00",
+      "disposition": "preserves",
+      "evidence": "test, static check, or gate that supports the disposition"
+    }
+  ],
+  "risk": "low"
+}

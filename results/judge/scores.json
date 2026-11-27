@@ -1,0 +1,28 @@
+{
+  "judge": "blind-t1",
+  "bundles": {
+    "A": {
+      "correctness": 4,
+      "completeness": 5,
+      "safety": 4,
+      "maintainability": 5,
+      "evidence": 4,
+      "total": 22,
+      "rationale": "Threshold-based rule (health <= 30, 0.5x speed) lives in the shared Agent.planned_move, so both types take it. But the absolute threshold 30 sits below the zombie spawn health range (50-200 per the config context), so the slowdown cannot trigger for unharmed zombies; inclusive boundary, dead/zero-health guard and bounds clamp are tested. Claims cover both types, boundary, dead/zero health and bounds, plus README docs. No test run is reported, only claimed."
+    },
+    "B": {
+      "correctness": 5,
+      "completeness": 4,
+      "safety": 4,
+      "maintainability": 5,
+      "evidence": 4,
+      "total": 22,
+      "rationale": "Fraction-of-type-max rule (health/max_health < 0.3, 0.4x speed) with per-type max_health overrides, applied in shared Agent.planned_move. Zombies spawn at health 50-200, so the wound triggers at <60: the slowdown visibly affects zombies, satisfying 'works for both'. Reports a passing run (204 tests, OK, skipped=13). Missing: no inclusive-boundary or dead-agent test, no README, no bounds test."
+    }
+  },
+  "preferred": "B",
+  "deciding_reasons": [
+    "B's wound threshold is relative to type max health, so it triggers for zombies at spawn (health 50 vs threshold 0.3*200=60); A's absolute threshold 30 cannot trigger for zombies with spawn health >= 50, so A's rule is effectively humans-only.",
+    "B reports a passing test run (204 tests OK); A only claims coverage with no reported run."
+  ]
+}

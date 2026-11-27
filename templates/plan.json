@@ -1,0 +1,24 @@
+{
+  "requestId": "CR-YYYYMMDD-NNN",
+  "summary": "One paragraph: the smallest complete change.",
+  "steps": [
+    {
+      "id": "S1",
+      "description": "What this step changes and why",
+      "files": ["path/to/file.py"],
+      "criteria": ["AC-1"]
+    }
+  ],
+  "touchedFiles": ["path/to/file.py", "tests/test_new_behaviour.py"],
+  "plannedTests": [
+    {
+      "criterion": "AC-1",
+      "path": "tests/test_new_behaviour.py",
+      "proves": ["INV-00"]
+    }
+  ],
+  "rollback": "Revert the patch; no data migration is involved.",
+  "budget": {"maxFiles": 4, "maxAddedLines": 120},
+  "dependencies": [],
+  "schemaChange": {"required": false, "note": "none"}
+}

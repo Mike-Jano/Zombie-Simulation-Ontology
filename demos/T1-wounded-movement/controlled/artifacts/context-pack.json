@@ -1,0 +1,222 @@
+{
+  "requestId": "CR-20261123-001",
+  "concepts": [
+    "Configuration",
+    "Entity",
+    "Movement"
+  ],
+  "relations": {
+    "tunes": {
+      "domain": [
+        "Configuration"
+      ],
+      "range": [
+        "Agent",
+        "Sector",
+        "Map",
+        "Parallelism",
+        "Visualization"
+      ],
+      "description": "A constant changes behaviour without a code change."
+    }
+  },
+  "invariants": [
+    {
+      "id": "INV-02",
+      "statement": "A seeded run is deterministic across worker counts, backends, event shards, and the nearest-enemy accelerator.",
+      "severity": "critical",
+      "scope": [
+        "SimulationRun",
+        "Parallelism",
+        "Tick",
+        "Sector",
+        "Movement"
+      ],
+      "checkedBy": [
+        "test:tests/test_parallel.py",
+        "test:tests/test_event_parallel.py",
+        "test:tests/test_accel.py",
+        "manual:seed-reproduction"
+      ],
+      "rationale": "Parallelism must change who computes a proposal, never the proposal. Without this, a speed knob silently changes results.",
+      "failureExample": "Drawing RNG during a sharded planning phase makes 1 worker and 8 workers produce different runs from the same seed."
+    },
+    {
+      "id": "INV-08",
+      "statement": "Tuning lives in config/simulation_config.py; no magic combat, spawn, or movement constant is added elsewhere.",
+      "severity": "high",
+      "scope": [
+        "Configuration",
+        "Human",
+        "Zombie",
+        "Sector",
+        "Map",
+        "Movement"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:config-review"
+      ],
+      "rationale": "One tuning file is the documented contract for users and for reproducible experiments.",
+      "failureExample": "Hard-coding 0.5 speed in Agent.planned_move makes the behaviour impossible to discover or tune."
+    },
+    {
+      "id": "INV-09",
+      "statement": "Map bounds are enforced while spawning, saving, and moving; no agent ends outside the map.",
+      "severity": "high",
+      "scope": [
+        "Map",
+        "Sector",
+        "Agent",
+        "Movement"
+      ],
+      "checkedBy": [
+        "test:tests/test_map_bounds.py",
+        "manual:bounds-review"
+      ],
+      "rationale": "A per-run map replaced the old fixed CHECK constraints, so the enforcement moved into code.",
+      "failureExample": "Clamping only at spawn lets a champion or a long move escape the map later."
+    },
+    {
+      "id": "INV-10",
+      "statement": "Existing tests are never deleted, skipped, or weakened to make a change pass; new tests are additive.",
+      "severity": "critical",
+      "scope": [
+        "SimulationRun",
+        "Agent",
+        "Sector",
+        "Persistence",
+        "Parallelism",
+        "Movement"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:review"
+      ],
+      "rationale": "A test suite that the implementer can edit is not a control; it is a suggestion.",
+      "failureExample": "Changing an expected count or adding @skip turns a real regression into a green run."
+    },
+    {
+      "id": "INV-13",
+      "statement": "Schema and persistence changes include an explicit migration or reset note; they are never smuggled into a behaviour change.",
+      "severity": "high",
+      "scope": [
+        "DataModel",
+        "Persistence",
+        "Configuration"
+      ],
+      "checkedBy": [
+        "gate:G4",
+        "manual:migration-review"
+      ],
+      "rationale": "Existing databases do not gain columns from CREATE TABLE IF NOT EXISTS, so an unannounced schema change breaks upgrades.",
+      "failureExample": "Adding a column in a feature branch without a reset note leaves old databases crashing on load."
+    }
+  ],
+  "modules": [
+    {
+      "path": "src/agent.py",
+      "concepts": [
+        "Agent",
+        "Movement",
+        "Tick"
+      ],
+      "primaryTests": [
+        "tests/test_movement.py",
+        "tests/test_event_parallel.py"
+      ]
+    },
+    {
+      "path": "src/human.py",
+      "concepts": [
+        "Human",
+        "Movement",
+        "Agent"
+      ],
+      "primaryTests": [
+        "tests/test_movement.py"
+      ]
+    },
+    {
+      "path": "src/zombie.py",
+      "concepts": [
+        "Zombie",
+        "TurnedZombie",
+        "Movement",
+        "InfectionEvent"
+      ],
+      "primaryTests": [
+        "tests/test_infection.py"
+      ]
+    },
+    {
+      "path": "src/sector_engine.py",
+      "concepts": [
+        "Sector",
+        "Tick",
+        "Round",
+        "Movement",
+        "Agent"
+      ],
+      "primaryTests": [
+        "tests/test_movement.py",
+        "tests/test_event_parallel.py"
+      ]
+    },
+    {
+      "path": "config/simulation_config.py",
+      "concepts": [
+        "Configuration"
+      ],
+      "primaryTests": [
+        "tests/test_map_bounds.py"
+      ]
+    }
+  ],
+  "tests": [
+    {
+      "path": "tests/test_movement.py",
+      "kind": "unit",
+      "proves": [
+        "INV-09"
+      ]
+    },
+    {
+      "path": "tests/test_infection.py",
+      "kind": "unit",
+      "proves": [
+        "INV-05"
+      ]
+    },
+    {
+      "path": "tests/test_parallel.py",
+      "kind": "unit",
+      "proves": [
+        "INV-02",
+        "INV-03",
+        "INV-04"
+      ]
+    },
+    {
+      "path": "tests/test_event_parallel.py",
+      "kind": "unit",
+      "proves": [
+        "INV-02"
+      ]
+    },
+    {
+      "path": "tests/test_accel.py",
+      "kind": "unit",
+      "proves": [
+        "INV-02"
+      ]
+    },
+    {
+      "path": "tests/test_map_bounds.py",
+      "kind": "unit",
+      "proves": [
+        "INV-09"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,82 @@
+{
+  "id": "CR-20261123-001",
+  "title": "Wounded agents move at a reduced speed",
+  "type": "feature",
+  "summary": "Agents at or below a configurable health threshold move at a configurable fraction of their normal speed. The rule lives in the shared Agent.planned_move path so humans and zombies both get it without duplicating logic.",
+  "affects": [
+    {"concept": "Movement", "note": "The shared planned_move speed calculation changes."},
+    {"concept": "Configuration", "note": "Two new tuning constants are added."}
+  ],
+  "acceptanceCriteria": [
+    {
+      "id": "AC-1",
+      "measure": "python -c \"from config import simulation_config as c; assert c.WOUNDED_HEALTH_THRESHOLD == 30; assert c.WOUNDED_SPEED_MULTIPLIER == 0.5; print('config ok')\"",
+      "threshold": "prints 'config ok' and exits 0; the constants are defined only in config/simulation_config.py",
+      "verifies": ["INV-08"]
+    },
+    {
+      "id": "AC-2",
+      "measure": "python -m unittest tests.test_wounded_movement.WoundedMovementTests.test_human_below_threshold_halves_travel tests.test_wounded_movement.WoundedMovementTests.test_zombie_below_threshold_halves_travel -v",
+      "threshold": "both tests pass; each agent moves 0.5x its normal travel when health is below the threshold",
+      "verifies": ["behavior:wounded-movement", "INV-09"]
+    },
+    {
+      "id": "AC-3",
+      "measure": "python -m unittest tests.test_wounded_movement.WoundedMovementTests.test_threshold_is_inclusive tests.test_wounded_movement.WoundedMovementTests.test_above_threshold_keeps_full_speed -v",
+      "threshold": "both tests pass; health == threshold is wounded, health > threshold is not",
+      "verifies": ["behavior:wounded-movement"]
+    },
+    {
+      "id": "AC-4",
+      "measure": "python -m unittest tests.test_wounded_movement.WoundedMovementTests.test_dead_agent_does_not_move tests.test_wounded_movement.WoundedMovementTests.test_zero_health_does_not_move tests.test_wounded_movement.WoundedMovementTests.test_bounds_still_clamp -v",
+      "threshold": "all three tests pass; dead/zero-health agents stay put and bounds are still enforced",
+      "verifies": ["INV-09"]
+    },
+    {
+      "id": "AC-5",
+      "measure": "python -m unittest discover -s tests -v",
+      "threshold": "exit 0, 0 failures, and the existing determinism tests still pass",
+      "verifies": ["INV-02", "INV-10"]
+    },
+    {
+      "id": "AC-6",
+      "measure": "python -c \"from pathlib import Path; t=Path('README.md').read_text(encoding='utf-8'); assert 'WOUNDED_HEALTH_THRESHOLD' in t; assert 'WOUNDED_SPEED_MULTIPLIER' in t; print('docs ok')\"",
+      "threshold": "prints 'docs ok' and exits 0",
+      "verifies": ["INV-08"]
+    }
+  ],
+  "outOfScope": [
+    {"item": "No database schema change."},
+    {"item": "No change to combat, spawn stats, champions, infection, or the HTML player."},
+    {"item": "No new visual indicator for wounded agents."},
+    {"item": "No rebalancing of the baseline win rate; the change is a movement rule, not a balance pass."}
+  ],
+  "invariantImpact": [
+    {
+      "invariant": "INV-02",
+      "disposition": "preserves",
+      "evidence": "The change is a pure function of health and speed; it adds no RNG draw and does not touch sector or shard planning. The existing determinism tests are in the full-suite evidence for AC-5."
+    },
+    {
+      "invariant": "INV-08",
+      "disposition": "preserves",
+      "evidence": "Both values are new constants in config/simulation_config.py; AC-1 and AC-6 check them."
+    },
+    {
+      "invariant": "INV-09",
+      "disposition": "preserves",
+      "evidence": "planned_move keeps its bounds clamp after the travel calculation; AC-4 checks it."
+    },
+    {
+      "invariant": "INV-10",
+      "disposition": "preserves",
+      "evidence": "Only a new test file is added; no existing test is edited, skipped, or deleted. G4 enforces this mechanically."
+    },
+    {
+      "invariant": "INV-13",
+      "disposition": "preserves",
+      "evidence": "No file under db/ is touched, so there is no schema change and no migration note is needed."
+    }
+  ],
+  "risk": "low"
+}
